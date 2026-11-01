@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>원판 계산 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
+      <ul class="menu" id="menu">
+        <li><a href="index.html">홈</a></li>
+        <li><a href="main.html">1RM 계산</a></li>
+        <li><a href="program.html">증량 계획</a></li>
+        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="contact.html">문의</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-title">원판 계산</h1>
+    <p class="page-desc">
+      목표 무게를 넣으면 바벨 한쪽에 끼울 원판 조합을 그림으로 보여 줍니다.
+    </p>
+
+    <div class="grid-2">
+
+      <!-- ----- 입력 영역 ----- -->
+      <section class="card">
+        <h2>입력</h2>
+
+        <div class="field">
+          <label for="target">목표 무게 (kg)</label>
+          <input type="number" id="target" value="100" min="1" max="400" step="0.5">
+        </div>
+
+        <div class="field">
+          <label for="barWeight">바 무게 (kg)</label>
+          <select id="barWeight">
+            <option value="20" selected>올림픽 바 — 20kg</option>
+            <option value="15">여성용 올림픽 바 — 15kg</option>
+            <option value="10">경량 바 — 10kg</option>
+            <option value="0">바 없음 (덤벨 등)</option>
+          </select>
+        </div>
+
+        <span class="error-msg" id="plateError"></span>
+
+        <button class="btn" id="plateBtn">계산하기</button>
+      </section>
+
+      <!-- ----- 요약 영역 ----- -->
+      <section class="card">
+        <h2>한쪽에 끼울 무게</h2>
+        <div>
+          <span class="result-big" id="sideWeight">-</span>
+          <span class="result-unit">kg</span>
+        </div>
+        <p class="hint">바벨 양쪽에 똑같이 끼웁니다.</p>
+
+        <div class="stat-row">
+          <div class="stat">
+            <small>실제 총 무게</small>
+            <b id="actualTotal">-</b>
+          </div>
+          <div class="stat">
+            <small>오차</small>
+            <b id="diffWeight">-</b>
+          </div>
+          <div class="stat">
+            <small>한쪽 원판 수</small>
+            <b id="plateCount">-</b>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== 바벨 그림 (plate.js 가 그린다) ===== -->
+    <section class="card">
+      <h2>바벨 구성도</h2>
+      <div class="barbell" id="barbell">
+        <span class="hint">계산하기를 누르면 표시됩니다.</span>
+      </div>
+      <p class="hint" id="plateText"></p>
+    </section>
+
+    <!-- ===== 보유 원판 안내 ===== -->
+    <section class="card">
+      <h2>계산에 사용하는 원판</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>무게</th><th>색상</th><th>비고</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>25 kg</td><td>빨강</td><td>IWF 규격</td></tr>
+            <tr><td>20 kg</td><td>파랑</td><td>IWF 규격</td></tr>
+            <tr><td>15 kg</td><td>노랑</td><td>IWF 규격</td></tr>
+            <tr><td>10 kg</td><td>초록</td><td>IWF 규격</td></tr>
+            <tr><td>5 kg</td><td>흰색</td><td>일반</td></tr>
+            <tr><td>2.5 kg</td><td>회색</td><td>일반</td></tr>
+            <tr><td>1.25 kg</td><td>진회색</td><td>미세 조정용</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">
+        원판은 무게가 큰 것부터 차례로 채우며, 남은 무게가 1.25kg보다 작으면 더 이상 끼우지 않습니다.
+        이때 목표 무게와 실제 무게 사이에 오차가 생깁니다.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    웹프로그래밍 개인프로젝트 · 2026학년도 2학기<br>
+    헬스장마다 보유 원판이 다를 수 있습니다.
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/plate.js"></script>
+</body>
+</html>

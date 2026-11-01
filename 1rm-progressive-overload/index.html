@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>점진적 과부하 가이드 | 홈</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===== 공통 헤더 / 메뉴바 ===== -->
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
+      <ul class="menu" id="menu">
+        <li><a href="index.html">홈</a></li>
+        <li><a href="main.html">1RM 계산</a></li>
+        <li><a href="program.html">증량 계획</a></li>
+        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="contact.html">문의</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===== 배너 슬라이드쇼 (index.js 가 제어) ===== -->
+    <section class="slider" id="slider">
+      <div class="slide slide-1 on">
+        <h2>감으로 올리지 마세요</h2>
+        <p>점진적 과부하는 느낌이 아니라 숫자로 관리하는 것입니다. 지금 내 1RM부터 확인해 보세요.</p>
+      </div>
+      <div class="slide slide-2">
+        <h2>오늘 몇 kg로 몇 개?</h2>
+        <p>1RM을 알면 목표에 맞는 강도(%1RM)와 반복 수가 자동으로 정해집니다.</p>
+      </div>
+      <div class="slide slide-3">
+        <h2>다음 주는 얼마나 올릴까</h2>
+        <p>주차별 증량 로드맵을 만들고, 디로드 주차까지 미리 계획하세요.</p>
+      </div>
+
+      <div class="dots" id="dots">
+        <button class="dot on" data-index="0" aria-label="1번 슬라이드"></button>
+        <button class="dot" data-index="1" aria-label="2번 슬라이드"></button>
+        <button class="dot" data-index="2" aria-label="3번 슬라이드"></button>
+      </div>
+    </section>
+
+    <!-- ===== 점진적 과부하란? ===== -->
+    <section class="card">
+      <h2>점진적 과부하(Progressive Overload)란?</h2>
+      <p style="color:var(--muted)">
+        근육은 익숙해진 자극에는 더 이상 반응하지 않습니다. 성장을 이어 가려면 무게·반복 수·세트 수 가운데
+        하나를 조금씩, 그러나 꾸준히 늘려야 합니다. 이것을 점진적 과부하라고 합니다.
+        문제는 <strong>“얼마나”</strong> 올릴지입니다. 너무 적게 올리면 정체되고, 너무 많이 올리면 부상으로 이어집니다.
+        이 사이트는 1RM(1회 최대 반복 중량)을 기준으로 그 “얼마나”를 계산해 줍니다.
+      </p>
+    </section>
+
+    <!-- ===== 3단계 안내 ===== -->
+    <section class="step-grid">
+      <article class="step">
+        <em>1</em>
+        <h3>측정한다</h3>
+        <p>오늘 들었던 무게와 반복 수를 넣으면 1RM을 추정합니다. 다섯 가지 공식을 비교해서 보여 줍니다.</p>
+      </article>
+      <article class="step">
+        <em>2</em>
+        <h3>계획한다</h3>
+        <p>1RM과 목표(근력·근비대·근지구력)를 고르면 주차별 무게와 세트가 표로 만들어집니다.</p>
+      </article>
+      <article class="step">
+        <em>3</em>
+        <h3>실행한다</h3>
+        <p>계산된 무게를 바벨에 어떻게 끼울지 원판 조합을 그림으로 알려 줍니다.</p>
+      </article>
+    </section>
+
+    <div style="text-align:center; margin-top:30px">
+      <a href="main.html" class="btn">내 1RM 계산하러 가기</a>
+    </div>
+
+  </main>
+
+  <footer>
+    웹프로그래밍 개인프로젝트 · 2026학년도 2학기<br>
+    본 사이트의 계산 결과는 추정치이며 의학적 조언이 아닙니다.
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>
