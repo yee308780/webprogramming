@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>문의 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
+      <ul class="menu" id="menu">
+        <li><a href="index.html">홈</a></li>
+        <li><a href="main.html">1RM 계산</a></li>
+        <li><a href="program.html">증량 계획</a></li>
+        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="contact.html">문의</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-title">문의</h1>
+    <p class="page-desc">
+      계산 결과가 이상하거나 추가되었으면 하는 기능이 있다면 남겨 주세요.
+    </p>
+
+    <div class="grid-2">
+
+      <!-- ----- 문의 폼 (contact.js 가 검사) ----- -->
+      <section class="card">
+        <h2>문의 남기기</h2>
+
+        <form id="contactForm" novalidate>
+          <div class="field">
+            <label for="name">이름</label>
+            <input type="text" id="name" placeholder="홍길동">
+            <span class="error-msg" id="nameError"></span>
+          </div>
+
+          <div class="field">
+            <label for="email">이메일</label>
+            <input type="email" id="email" placeholder="example@seoultech.ac.kr">
+            <span class="error-msg" id="emailError"></span>
+          </div>
+
+          <div class="field">
+            <label for="category">문의 유형</label>
+            <select id="category">
+              <option value="">선택해 주세요</option>
+              <option value="bug">계산 결과 오류</option>
+              <option value="feature">기능 제안</option>
+              <option value="etc">기타</option>
+            </select>
+            <span class="error-msg" id="categoryError"></span>
+          </div>
+
+          <div class="field">
+            <label for="message">내용 (10자 이상)</label>
+            <textarea id="message" rows="5" placeholder="어떤 점이 불편하셨나요?"></textarea>
+            <span class="error-msg" id="messageError"></span>
+          </div>
+
+          <button type="submit" class="btn">보내기</button>
+          <button type="button" class="btn btn-ghost" id="clearBtn">지우기</button>
+        </form>
+      </section>
+
+      <!-- ----- 안내 영역 ----- -->
+      <section class="card">
+        <h2>자주 묻는 질문</h2>
+
+        <h3 style="font-size:15px; margin-top:12px">1RM 공식마다 값이 다른 이유는?</h3>
+        <p class="hint" style="margin-top:4px">
+          각 공식은 서로 다른 실험 집단에서 만들어졌습니다. 그래서 이 사이트는 하나만 쓰지 않고
+          다섯 공식의 평균을 기준값으로 보여 줍니다.
+        </p>
+
+        <h3 style="font-size:15px; margin-top:16px">반복 수가 많으면 왜 부정확한가요?</h3>
+        <p class="hint" style="margin-top:4px">
+          반복이 늘어날수록 근력보다 근지구력과 피로 내성이 결과를 좌우합니다.
+          10회를 넘기면 추정 오차가 급격히 커집니다.
+        </p>
+
+        <h3 style="font-size:15px; margin-top:16px">입력한 내용이 서버로 전송되나요?</h3>
+        <p class="hint" style="margin-top:4px">
+          아닙니다. 이 사이트는 정적 웹사이트로, 모든 계산은 브라우저 안에서만 이루어집니다.
+          문의 폼도 전송 없이 입력값 검사만 수행합니다.
+        </p>
+      </section>
+    </div>
+
+    <!-- 제출 성공 메시지 (contact.js 가 표시) -->
+    <section class="card" id="successBox" style="display:none; border-color:var(--ok)">
+      <h2 style="color:var(--ok)">입력이 모두 올바릅니다</h2>
+      <p class="hint" id="successText" style="margin-top:0"></p>
+    </section>
+
+  </main>
+
+  <footer>
+    웹프로그래밍 개인프로젝트 · 2026학년도 2학기
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/contact.js"></script>
+</body>
+</html>
