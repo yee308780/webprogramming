@@ -349,6 +349,36 @@ tr.deload td {
   font-size: 12px;
 }
 
+/* 다음 목표 — 무게 올리기 / 횟수 늘리기 두 가지 선택지 */
+.goal-box {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+.goal-box small {
+  display: block;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.goal-box b {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  margin: 6px 0 4px;
+}
+
+.goal-box span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* ---------- 8. index.html 배너 슬라이드쇼 ---------- */
 .slider {
   position: relative;

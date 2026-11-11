@@ -13,12 +13,14 @@
    1. 데이터 정의
    --------------------------------------------------------- */
 
-/* 종목별 정보 */
+/* 종목별 정보
+   step 은 그 종목에서 한 번에 올리는 것이 일반적인 증량 폭이다.
+   하체 종목은 5kg, 상체 종목은 2.5kg 를 쓴다. */
 const events = {
-  squat: { name: "스쿼트" },
-  bench: { name: "벤치프레스" },
-  deadlift: { name: "데드리프트" },
-  ohp: { name: "오버헤드프레스" }
+  squat: { name: "스쿼트", step: 5 },
+  bench: { name: "벤치프레스", step: 2.5 },
+  deadlift: { name: "데드리프트", step: 5 },
+  ohp: { name: "오버헤드프레스", step: 2.5 }
 };
 
 let currentEvent = "squat";   // 지금 선택된 종목
@@ -46,6 +48,12 @@ const saveMsg = document.querySelector("#saveMsg");
 
 const rmValue = document.querySelector("#rmValue");
 const formulaBody = document.querySelector("#formulaBody");
+
+/* 다음 목표 제안 영역 */
+const goalWeight = document.querySelector("#goalWeight");
+const goalWeightRM = document.querySelector("#goalWeightRM");
+const goalReps = document.querySelector("#goalReps");
+const goalRepsRM = document.querySelector("#goalRepsRM");
 
 const diffValue = document.querySelector("#diffValue");
 const diffComment = document.querySelector("#diffComment");
@@ -162,8 +170,38 @@ function calculate() {
   rmValue.textContent = currentRM;
 
   drawFormulaTable(estimate.list, average);
+  drawNextGoal(weight, reps);
   compareWithLastRecord();
   drawRecordTable();
+}
+
+/* ---------------------------------------------------------
+   7-0. 다음 목표 제안
+   점진적 과부하를 이루는 방법은 크게 두 가지이다.
+     (1) 같은 횟수로 더 무거운 무게를 든다
+     (2) 같은 무게로 더 많이 든다
+   두 경우에 각각 추정 1RM 이 얼마가 되는지도 함께 보여 준다.
+   --------------------------------------------------------- */
+function drawNextGoal(weight, reps) {
+  /* (1) 무게 올리기 — 종목별 증량 폭만큼 더한다 */
+  const nextWeight = weight + events[currentEvent].step;
+  const rmByWeight = estimateAll(nextWeight, reps).average;
+
+  goalWeight.textContent = `${nextWeight}kg × ${reps}회`;
+  goalWeightRM.textContent = `성공하면 1RM ${round1(rmByWeight)}kg`;
+
+  /* (2) 횟수 늘리기 — 12회를 넘기면 추정이 부정확해지므로 권하지 않는다 */
+  if (reps >= 12) {
+    goalReps.textContent = "무게를 올릴 때";
+    goalRepsRM.textContent = "12회를 넘겼다면 횟수보다 무게를 올리는 편이 좋아요.";
+    return;
+  }
+
+  const nextReps = reps + 1;
+  const rmByReps = estimateAll(weight, nextReps).average;
+
+  goalReps.textContent = `${weight}kg × ${nextReps}회`;
+  goalRepsRM.textContent = `성공하면 1RM ${round1(rmByReps)}kg`;
 }
 
 /* ---------------------------------------------------------
@@ -176,7 +214,7 @@ function drawRecordTable() {
   clearTable(recordBody);
 
   if (records.length === 0) {
-    emptyMsg.textContent = `${events[currentEvent].name} 기록이 아직 없습니다.`;
+    emptyMsg.textContent = `아직 ${events[currentEvent].name} 기록이 없어요.`;
     return;
   }
   emptyMsg.textContent = "";
@@ -265,7 +303,7 @@ function compareWithLastRecord() {
     prevDate.textContent = "-";
     diffJudge.textContent = "-";
     diffComment.textContent =
-      "저장된 기록이 없습니다. 아래 [이 기록 저장하기]를 누르면 다음부터 비교해 드립니다.";
+      "아직 저장한 기록이 없어요. 위의 [이 기록 저장하기]를 누르면 다음부터 비교해 드릴게요.";
     return;
   }
 
@@ -281,15 +319,15 @@ function compareWithLastRecord() {
   if (rate >= 2) {
     diffJudge.textContent = "성장";
     diffValue.style.color = "var(--ok)";
-    diffComment.textContent = "잘 늘고 있습니다. 지금 속도를 유지하면서 다음 주 목표를 세워 보세요.";
+    diffComment.textContent = "잘 늘고 있어요. 이 속도를 유지하면서 아래 다음 목표에 도전해 보세요.";
   } else if (rate > -1) {
     diffJudge.textContent = "정체";
     diffValue.style.color = "var(--warn)";
-    diffComment.textContent = "거의 제자리입니다. 수면·식사·회복을 점검하거나 디로드 주차를 넣어 보세요.";
+    diffComment.textContent = "거의 제자리예요. 잠과 식사를 먼저 챙기고, 한 주는 가볍게 쉬어 가도 좋아요.";
   } else {
     diffJudge.textContent = "감소";
     diffValue.style.color = "var(--bad)";
-    diffComment.textContent = "기록이 떨어졌습니다. 피로가 쌓였을 수 있으니 강도를 낮춰 회복하는 편이 좋습니다.";
+    diffComment.textContent = "기록이 떨어졌어요. 피로가 쌓였을 수 있으니 무게를 낮춰 회복하는 편이 좋아요.";
   }
 }
 
@@ -313,7 +351,7 @@ function saveCurrentRecord() {
     rm: currentRM
   });
 
-  saveMsg.textContent = `${todayText()} ${events[currentEvent].name} ${currentRM}kg 기록을 저장했습니다.`;
+  saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
 
   /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교와 목록을 다시 그린다 */
   compareWithLastRecord();
