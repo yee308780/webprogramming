@@ -16,36 +16,23 @@
 
 /* 종목별 정보 */
 const events = {
-  squat: { name: "스쿼트", tip: "하체 종목은 보통 한 번에 5kg씩 올립니다." },
-  bench: { name: "벤치프레스", tip: "상체 종목은 2.5kg씩 올리는 편이 안전합니다." },
-  deadlift: { name: "데드리프트", tip: "가장 무거운 종목이라 피로가 크게 쌓입니다." },
-  ohp: { name: "오버헤드프레스", tip: "증량이 가장 더딘 종목입니다. 1.25kg씩도 씁니다." }
+  squat: { name: "스쿼트" },
+  bench: { name: "벤치프레스" },
+  deadlift: { name: "데드리프트" },
+  ohp: { name: "오버헤드프레스" }
 };
 
 let currentEvent = "squat";   // 지금 선택된 종목
 
 /* 1RM 추정 공식.
-   거듭제곱이 필요한 공식(Lombardi)은 수업에서 다루지 않은
-   Math.pow() 가 필요하므로 제외하고, 사칙연산만 쓰는 네 가지를 쓴다. */
+   표준으로 알려진 공식은 일곱 가지인데, 그 가운데 Lombardi·Mayhew·Wathan 은
+   거듭제곱이나 지수함수가 필요하다. 수업에서 Math.pow() 와 Math.exp() 를
+   다루지 않았으므로, 사칙연산만으로 계산되는 아래 네 가지를 쓴다. */
 const formulas = [
-  { name: "Epley", text: "w × (1 + r ÷ 30)", calc: (w, r) => w * (1 + r / 30) },
-  { name: "Brzycki", text: "w × 36 ÷ (37 − r)", calc: (w, r) => (w * 36) / (37 - r) },
-  { name: "O'Conner", text: "w × (1 + r ÷ 40)", calc: (w, r) => w * (1 + r / 40) },
-  { name: "Lander", text: "100w ÷ (101.3 − 2.67123r)", calc: (w, r) => (100 * w) / (101.3 - 2.67123 * r) }
-];
-
-/* 강도표: 강도(%)와 그 강도에서 보통 가능한 반복 수 */
-const intensityTable = [
-  { percent: 100, reps: 1 },
-  { percent: 95, reps: 2 },
-  { percent: 93, reps: 3 },
-  { percent: 90, reps: 4 },
-  { percent: 87, reps: 5 },
-  { percent: 85, reps: 6 },
-  { percent: 80, reps: 8 },
-  { percent: 75, reps: 10 },
-  { percent: 70, reps: 12 },
-  { percent: 65, reps: 15 }
+  { name: "Epley", calc: (w, r) => w * (1 + r / 30) },
+  { name: "Brzycki", calc: (w, r) => (w * 36) / (37 - r) },
+  { name: "O'Conner", calc: (w, r) => w * (1 + r / 40) },
+  { name: "Lander", calc: (w, r) => (100 * w) / (101.3 - 2.67123 * r) }
 ];
 
 /* ---------------------------------------------------------
@@ -57,15 +44,9 @@ const inputError = document.querySelector("#inputError");
 const calcBtn = document.querySelector("#calcBtn");
 const saveBtn = document.querySelector("#saveBtn");
 const saveMsg = document.querySelector("#saveMsg");
-const eventHint = document.querySelector("#eventHint");
 
 const rmValue = document.querySelector("#rmValue");
-const statPercent = document.querySelector("#statPercent");
-const statVolume = document.querySelector("#statVolume");
-const statTrust = document.querySelector("#statTrust");
-
 const formulaBody = document.querySelector("#formulaBody");
-const intensityBody = document.querySelector("#intensityBody");
 
 const diffValue = document.querySelector("#diffValue");
 const diffComment = document.querySelector("#diffComment");
@@ -92,14 +73,9 @@ tabs.forEach((tab) => {
     e.target.classList.add("active");
 
     currentEvent = e.target.id.split("-")[1];
-    showEventHint();
     calculate();
   });
 });
-
-function showEventHint() {
-  eventHint.textContent = `${events[currentEvent].name} · ${events[currentEvent].tip}`;
-}
 
 /* ---------------------------------------------------------
    4. 입력값 검사 (10 정규표현식)
@@ -140,34 +116,7 @@ function validateInput(weightText, repsText) {
 }
 
 /* ---------------------------------------------------------
-   5. 추정 신뢰도와 훈련 목적 (03 제어문)
-   --------------------------------------------------------- */
-function getTrustLevel(reps) {
-  if (reps <= 3) {
-    return "매우 높음";
-  } else if (reps <= 5) {
-    return "높음";
-  } else if (reps <= 8) {
-    return "보통";
-  } else {
-    return "낮음";
-  }
-}
-
-function getPurpose(percent) {
-  if (percent >= 90) {
-    return "최대 근력";
-  } else if (percent >= 80) {
-    return "근력";
-  } else if (percent >= 70) {
-    return "근비대";
-  } else {
-    return "근지구력";
-  }
-}
-
-/* ---------------------------------------------------------
-   6. 공식 네 가지를 모두 계산한다
+   5. 공식 네 가지를 모두 계산한다
    돌려주는 값 : list(공식별 결과), average(평균값)
    --------------------------------------------------------- */
 function estimateAll(weight, reps) {
@@ -213,13 +162,7 @@ function calculate() {
   /* --- 큰 숫자로 평균값 표시 --- */
   rmValue.textContent = currentRM;
 
-  /* --- 요약 숫자 세 개 --- */
-  statPercent.textContent = `${Math.round((weight / average) * 100)}%`;
-  statVolume.textContent = `${Math.round(weight * reps)}kg`;
-  statTrust.textContent = getTrustLevel(reps);
-
   drawFormulaTable(estimate.list, average);
-  drawIntensityTable(average);
   compareWithLastRecord();
   drawRecordTable();
 }
@@ -304,22 +247,7 @@ function drawFormulaTable(results, average) {
     const sign = diff >= 0 ? "+" : "";
 
     formulaBody.appendChild(
-      createRow([formula.name, formula.text, `${round1(value)}kg`, `${sign}${round1(diff)}kg`])
-    );
-  });
-}
-
-/* ---------------------------------------------------------
-   9. 강도별 중량표 생성
-   --------------------------------------------------------- */
-function drawIntensityTable(oneRM) {
-  clearTable(intensityBody);
-
-  intensityTable.forEach((row) => {
-    const load = roundToPlate((oneRM * row.percent) / 100);
-
-    intensityBody.appendChild(
-      createRow([`${row.percent}%`, `${load}kg`, `${row.reps}회`, getPurpose(row.percent)])
+      createRow([formula.name, `${round1(value)}kg`, `${sign}${round1(diff)}kg`])
     );
   });
 }
@@ -429,5 +357,4 @@ repsInput.addEventListener("input", () => {
   calculate();
 });
 
-showEventHint();
 calculate();      // 페이지가 열리자마자 기본값으로 한 번 계산해 둔다
