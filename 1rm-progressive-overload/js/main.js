@@ -72,6 +72,10 @@ const prevRM = document.querySelector("#prevRM");
 const prevDate = document.querySelector("#prevDate");
 const diffJudge = document.querySelector("#diffJudge");
 
+const recordBody = document.querySelector("#recordBody");
+const emptyMsg = document.querySelector("#emptyMsg");
+const clearAllBtn = document.querySelector("#clearAllBtn");
+
 const tabs = document.querySelectorAll(".tab");
 
 /* 계산한 1RM 을 저장 버튼에서도 쓰기 위해 보관해 둔다 */
@@ -216,6 +220,73 @@ function calculate() {
   drawFormulaTable(estimate.list, average);
   drawIntensityTable(average);
   compareWithLastRecord();
+  drawRecordTable();
+}
+
+/* ---------------------------------------------------------
+   7-1. 저장된 기록 목록 만들기
+   각 줄 맨 끝에 [삭제] 버튼을 함께 만들어 붙인다.
+   --------------------------------------------------------- */
+function drawRecordTable() {
+  const records = getRecordsOf(currentEvent);
+
+  clearTable(recordBody);
+
+  if (records.length === 0) {
+    emptyMsg.textContent = `${events[currentEvent].name} 기록이 아직 없습니다.`;
+    return;
+  }
+  emptyMsg.textContent = "";
+
+  /* 최근 기록이 위로 오도록 거꾸로 훑는다 */
+  for (let i = records.length - 1; i >= 0; i = i - 1) {
+    const record = records[i];
+    const tr = document.createElement("tr");
+
+    [record.date, `${record.weight}kg`, `${record.reps}회`, `${record.rm}kg`].forEach((text) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.appendChild(td);
+    });
+
+    /* 삭제 버튼이 들어갈 칸 */
+    const actionTd = document.createElement("td");
+    const delBtn = document.createElement("button");
+
+    delBtn.className = "btn-mini";
+    delBtn.textContent = "삭제";
+    delBtn.addEventListener("click", () => removeRecord(record));
+
+    actionTd.appendChild(delBtn);
+    tr.appendChild(actionTd);
+    recordBody.appendChild(tr);
+  }
+}
+
+/* ---------------------------------------------------------
+   7-2. 기록 하나 삭제하기
+   --------------------------------------------------------- */
+function removeRecord(target) {
+  const all = loadRecords();
+
+  for (let i = 0; i < all.length; i = i + 1) {
+    const one = all[i];
+
+    if (
+      one.event === target.event &&
+      one.date === target.date &&
+      one.weight === target.weight &&
+      one.reps === target.reps &&
+      one.rm === target.rm
+    ) {
+      all.splice(i, 1);     // i 번째부터 한 개 삭제
+      break;
+    }
+  }
+
+  saveRecords(all);
+  compareWithLastRecord();
+  drawRecordTable();
 }
 
 /* ---------------------------------------------------------
@@ -316,9 +387,30 @@ function saveCurrentRecord() {
 
   saveMsg.textContent = `${todayText()} ${events[currentEvent].name} ${currentRM}kg 기록을 저장했습니다.`;
 
-  /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교를 다시 한다 */
+  /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교와 목록을 다시 그린다 */
   compareWithLastRecord();
+  drawRecordTable();
 }
+
+/* ---------------------------------------------------------
+   11-1. 이 종목 기록 전체 삭제
+   --------------------------------------------------------- */
+clearAllBtn.addEventListener("click", () => {
+  const all = loadRecords();
+  const kept = [];
+
+  /* 지금 보고 있는 종목이 아닌 기록만 남긴다 */
+  all.forEach((record) => {
+    if (record.event !== currentEvent) {
+      kept.push(record);
+    }
+  });
+
+  saveRecords(kept);
+  saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 삭제했습니다.`;
+  compareWithLastRecord();
+  drawRecordTable();
+});
 
 /* ---------------------------------------------------------
    12. 이벤트 연결 및 첫 실행
