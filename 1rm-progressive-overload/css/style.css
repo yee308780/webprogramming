@@ -217,6 +217,38 @@ textarea.error {
   color: var(--text);
 }
 
+/* 표 안이나 입력칸 아래에 들어가는 작은 버튼 */
+.btn-mini {
+  padding: 5px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-mini:hover {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+
+/* 문의 성공 메시지 : contact.js 가 .show 를 붙이면 나타난다 */
+.success-box {
+  display: none;
+  border-color: var(--ok);
+}
+
+.success-box.show {
+  display: block;
+}
+
+.success-box h2 {
+  color: var(--ok);
+}
+
 /* ---------- 5. 표 ---------- */
 table {
   width: 100%;
@@ -427,6 +459,43 @@ tr.deload td {
 
 .step p {
   font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- 8-1. record.html 추이 그래프 ---------- */
+
+/* 캔버스에는 글자를 그리지 않으므로, 세로축 숫자를 HTML 로 옆에 붙인다 */
+.chart-wrap {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  min-width: 52px;
+  flex-shrink: 0;
+}
+
+#chart {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  background: var(--panel-2);
+  border-radius: 10px;
+}
+
+.chart-dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 4px 62px;
+  font-size: 12px;
   color: var(--muted);
 }
 

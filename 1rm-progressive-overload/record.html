@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기록 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
+      <ul class="menu" id="menu">
+        <li><a href="index.html">홈</a></li>
+        <li><a href="main.html">측정</a></li>
+        <li><a href="record.html">기록</a></li>
+        <li><a href="program.html">계획</a></li>
+        <li><a href="plate.html">보조</a></li>
+        <li><a href="contact.html">문의</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-title">기록</h1>
+    <p class="page-desc">
+      측정 화면에서 저장한 기록을 종목별로 모아 보여 주고, 1RM이 어떻게 변해 왔는지 그래프로 그립니다.
+    </p>
+
+    <!-- ===== 종목 선택 탭 (record.js 가 제어) ===== -->
+    <div class="tabs" id="tabs">
+      <button class="tab active" id="tab-squat">스쿼트</button>
+      <button class="tab" id="tab-bench">벤치프레스</button>
+      <button class="tab" id="tab-deadlift">데드리프트</button>
+      <button class="tab" id="tab-ohp">오버헤드프레스</button>
+    </div>
+
+    <!-- ===== 1RM 추이 그래프 (record.js 가 캔버스에 그린다) ===== -->
+    <section class="card">
+      <h2>1RM 추이</h2>
+
+      <div class="chart-wrap">
+        <!-- 세로축 숫자: 캔버스에는 글자를 그리지 않고 HTML로 표시한다 -->
+        <div class="chart-axis">
+          <span id="axisTop">-</span>
+          <span id="axisMid">-</span>
+          <span id="axisBottom">-</span>
+        </div>
+
+        <canvas id="chart" width="760" height="260"></canvas>
+      </div>
+
+      <div class="chart-dates">
+        <span id="chartFrom"></span>
+        <span id="chartTo"></span>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <small>저장된 기록</small>
+          <b id="countStat">-</b>
+        </div>
+        <div class="stat">
+          <small>최고 1RM</small>
+          <b id="bestStat">-</b>
+        </div>
+        <div class="stat">
+          <small>첫 기록 대비</small>
+          <b id="growthStat">-</b>
+        </div>
+      </div>
+
+      <p class="hint" id="emptyMsg"></p>
+    </section>
+
+    <!-- ===== 기록 목록 (record.js 가 행을 만든다) ===== -->
+    <section class="card">
+      <h2>기록 목록</h2>
+      <p class="hint" style="margin-top:0; margin-bottom:14px">
+        최근 기록이 맨 위에 옵니다. 잘못 저장한 기록은 오른쪽 [삭제]로 지울 수 있습니다.
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>무게</th>
+              <th>반복</th>
+              <th>추정 1RM</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recordBody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:16px">
+        <button class="btn btn-ghost" id="clearAllBtn">이 종목 기록 전체 삭제</button>
+      </div>
+    </section>
+
+    <!-- ===== 저장 방식 안내 ===== -->
+    <section class="card">
+      <h2>기록은 어디에 저장되나요?</h2>
+      <p class="hint" style="margin-top:0">
+        기록은 서버로 전송되지 않고, 지금 쓰고 있는 브라우저 안(localStorage)에만 저장됩니다.
+        따라서 다른 기기나 다른 브라우저에서는 보이지 않으며, 브라우저 저장 공간을 비우면 함께 지워집니다.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    웹프로그래밍 개인프로젝트 · 2026학년도 2학기<br>
+    기록은 브라우저에만 저장되며 외부로 전송되지 않습니다.
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/record.js"></script>
+</body>
+</html>

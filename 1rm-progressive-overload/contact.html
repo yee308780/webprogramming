@@ -14,9 +14,10 @@
       <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
       <ul class="menu" id="menu">
         <li><a href="index.html">홈</a></li>
-        <li><a href="main.html">1RM 계산</a></li>
-        <li><a href="program.html">증량 계획</a></li>
-        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="main.html">측정</a></li>
+        <li><a href="record.html">기록</a></li>
+        <li><a href="program.html">계획</a></li>
+        <li><a href="plate.html">보조</a></li>
         <li><a href="contact.html">문의</a></li>
       </ul>
     </div>
@@ -93,8 +94,8 @@
       </section>
     </div>
 
-    <!-- 제출 성공 메시지 (contact.js 가 표시) -->
-    <section class="card" id="successBox" style="display:none; border-color:var(--ok)">
+    <!-- 제출 성공 메시지 (contact.js 가 .show 클래스를 붙여 표시) -->
+    <section class="card success-box" id="successBox">
       <h2 style="color:var(--ok)">입력이 모두 올바릅니다</h2>
       <p class="hint" id="successText" style="margin-top:0"></p>
     </section>

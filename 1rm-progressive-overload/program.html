@@ -14,9 +14,10 @@
       <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
       <ul class="menu" id="menu">
         <li><a href="index.html">홈</a></li>
-        <li><a href="main.html">1RM 계산</a></li>
-        <li><a href="program.html">증량 계획</a></li>
-        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="main.html">측정</a></li>
+        <li><a href="record.html">기록</a></li>
+        <li><a href="program.html">계획</a></li>
+        <li><a href="plate.html">보조</a></li>
         <li><a href="contact.html">문의</a></li>
       </ul>
     </div>
@@ -36,7 +37,9 @@
 
         <div class="field">
           <label for="oneRM">현재 1RM (kg)</label>
-          <input type="number" id="oneRM" value="100" min="20" max="400" step="0.5">
+          <input type="text" id="oneRM" value="100" inputmode="decimal">
+          <button class="btn-mini" id="loadRMBtn" style="margin-top:8px">저장된 기록에서 불러오기</button>
+          <span class="error-msg" id="loadRMMsg"></span>
         </div>
 
         <div class="field">
@@ -59,7 +62,7 @@
 
         <div class="field">
           <label for="weeks">계획 기간 (주)</label>
-          <input type="number" id="weeks" value="8" min="4" max="16" step="1">
+          <input type="text" id="weeks" value="8" inputmode="numeric">
         </div>
 
         <div class="field">
@@ -116,9 +119,7 @@
               <th>비고</th>
             </tr>
           </thead>
-          <tbody id="programBody">
-            <tr><td colspan="7" style="color:var(--muted)">계획 만들기를 누르면 표시됩니다.</td></tr>
-          </tbody>
+          <tbody id="programBody"></tbody>
         </table>
       </div>
       <p class="hint">

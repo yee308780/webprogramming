@@ -2,14 +2,15 @@
    plate.js - 바벨 원판 조합 계산
    담당 기능 : 목표 무게와 바 무게를 받아 한쪽에 끼울 원판을
                큰 것부터 차례로 골라 그림으로 그려 준다.
-   사용 문법 : 배열, 반복문, while 문, DOM 생성, 문자열 다루기
+   사용 강의 : 03 제어문 / 05 DOM / 06 이벤트 / 07 DOM 활용
+               09 객체 / 10 문자열과 배열 / 11 배열과 객체
    ========================================================= */
 
 /* ---------------------------------------------------------
    1. 사용할 원판 목록 (무거운 것부터 정렬해 둔다)
    cls 는 CSS 에서 색과 크기를 정해 둔 클래스 이름이다.
    --------------------------------------------------------- */
-var plates = [
+const plates = [
   { weight: 25, cls: "p25" },
   { weight: 20, cls: "p20" },
   { weight: 15, cls: "p15" },
@@ -22,33 +23,40 @@ var plates = [
 /* ---------------------------------------------------------
    2. 화면 요소 찾아 두기
    --------------------------------------------------------- */
-var targetInput = document.getElementById("target");
-var barSelect = document.getElementById("barWeight");
-var plateError = document.getElementById("plateError");
-var plateBtn = document.getElementById("plateBtn");
+const targetInput = document.querySelector("#target");
+const barSelect = document.querySelector("#barWeight");
+const plateError = document.querySelector("#plateError");
+const plateBtn = document.querySelector("#plateBtn");
 
-var sideWeight = document.getElementById("sideWeight");
-var actualTotal = document.getElementById("actualTotal");
-var diffWeight = document.getElementById("diffWeight");
-var plateCount = document.getElementById("plateCount");
+const sideWeight = document.querySelector("#sideWeight");
+const actualTotal = document.querySelector("#actualTotal");
+const diffWeight = document.querySelector("#diffWeight");
+const plateCount = document.querySelector("#plateCount");
 
-var barbell = document.getElementById("barbell");
-var plateText = document.getElementById("plateText");
+const barbell = document.querySelector("#barbell");
+const plateText = document.querySelector("#plateText");
 
 /* ---------------------------------------------------------
-   3. 입력값 검사
+   3. 입력값 검사 (10 정규표현식)
    --------------------------------------------------------- */
-function validatePlate(target, bar) {
-  if (isNaN(target)) {
-    plateError.textContent = "숫자를 입력해 주세요.";
+function validatePlate(targetText, bar) {
+  if (targetText === "") {
+    plateError.textContent = "목표 무게를 입력해 주세요.";
     return false;
   }
+  if (isNumberText(targetText) === false) {
+    plateError.textContent = "숫자만 입력해 주세요.";
+    return false;
+  }
+
+  const target = Number(targetText);
+
   if (target <= 0) {
     plateError.textContent = "무게는 0보다 커야 합니다.";
     return false;
   }
   if (target < bar) {
-    plateError.textContent = "목표 무게가 바 무게(" + bar + "kg)보다 가볍습니다.";
+    plateError.textContent = `목표 무게가 바 무게(${bar}kg)보다 가볍습니다.`;
     return false;
   }
   if (target > 400) {
@@ -62,67 +70,67 @@ function validatePlate(target, bar) {
 
 /* ---------------------------------------------------------
    4. 한쪽에 끼울 원판 고르기
-   큰 원판부터 넣을 수 있는 만큼 넣는 방식이다.
-   돌려주는 값은 고른 원판들의 배열이다.
+   큰 원판부터 넣을 수 있는 만큼 넣는 방식이다. (03 제어문)
    --------------------------------------------------------- */
 function pickPlates(sideKg) {
-  var picked = [];
-  var remain = sideKg;
+  const picked = [];
+  let remain = sideKg;
 
-  for (var i = 0; i < plates.length; i = i + 1) {
-    var w = plates[i].weight;
-
+  plates.forEach((plate) => {
     /* 남은 무게가 이 원판보다 크거나 같으면 계속 끼운다 */
-    while (remain >= w) {
-      picked.push(plates[i]);
-      remain = remain - w;
+    while (remain >= plate.weight) {
+      picked.push(plate);
+      remain = remain - plate.weight;
 
-      /* 소수점 오차가 쌓이는 것을 막는다 (예: 2.4999999) */
-      remain = round(remain, 2);
+      /* 소수점 오차가 쌓이는 것을 막는다 (08 toFixed) */
+      remain = round2(remain);
     }
-  }
+  });
 
   return picked;
 }
 
 /* ---------------------------------------------------------
-   5. 바벨 그림 그리기
+   5. 바벨 그림 그리기 (07 DOM 활용하기)
    [원판들] [바] [원판들] 순서로 요소를 만들어 붙인다.
    --------------------------------------------------------- */
 function drawBarbell(picked) {
   barbell.innerHTML = "";
 
   if (picked.length === 0) {
-    barbell.innerHTML = "<span class='hint'>끼울 원판이 없습니다. 바만 사용하세요.</span>";
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = "끼울 원판이 없습니다. 바만 사용하세요.";
+    barbell.appendChild(hint);
     return;
   }
 
   /* 왼쪽 원판 : 바깥쪽이 가벼우므로 작은 것부터 그린다 */
-  for (var i = picked.length - 1; i >= 0; i = i - 1) {
+  for (let i = picked.length - 1; i >= 0; i = i - 1) {
     barbell.appendChild(makePlateBox(picked[i]));
   }
 
   /* 가운데 바 */
-  var bar = document.createElement("div");
+  const bar = document.createElement("div");
   bar.className = "bar-line";
   barbell.appendChild(bar);
 
   /* 오른쪽 원판 : 안쪽이 무거우므로 큰 것부터 그린다 */
-  for (var j = 0; j < picked.length; j = j + 1) {
-    barbell.appendChild(makePlateBox(picked[j]));
-  }
+  picked.forEach((plate) => {
+    barbell.appendChild(makePlateBox(plate));
+  });
 }
 
 /* 원판 하나를 나타내는 요소를 만든다 */
 function makePlateBox(plate) {
-  var box = document.createElement("div");
-  box.className = "plate " + plate.cls;
+  const box = document.createElement("div");
+  box.className = `plate ${plate.cls}`;
   box.textContent = plate.weight;
   return box;
 }
 
 /* ---------------------------------------------------------
-   6. 고른 원판을 글로도 적어 준다
+   6. 고른 원판을 글로도 적어 준다 (10 배열의 join)
    예) "20kg 2장, 10kg 1장, 2.5kg 1장"
    --------------------------------------------------------- */
 function describePlates(picked) {
@@ -130,60 +138,62 @@ function describePlates(picked) {
     return "";
   }
 
-  var text = "한쪽에 끼울 원판 : ";
-  var countMap = {};          // 무게별로 몇 장인지 세어 둔다
+  /* 무게별로 몇 장인지 세어 둔다 (11 객체를 표처럼 쓰기) */
+  const countMap = {};
 
-  for (var i = 0; i < picked.length; i = i + 1) {
-    var w = picked[i].weight;
-
-    if (countMap[w] === undefined) {
-      countMap[w] = 1;
+  picked.forEach((plate) => {
+    if (countMap[plate.weight] === undefined) {
+      countMap[plate.weight] = 1;
     } else {
-      countMap[w] = countMap[w] + 1;
+      countMap[plate.weight] = countMap[plate.weight] + 1;
     }
-  }
+  });
 
   /* 무거운 순서대로 문장을 만든다 */
-  var parts = [];
-  for (var j = 0; j < plates.length; j = j + 1) {
-    var weight = plates[j].weight;
-    if (countMap[weight] !== undefined) {
-      parts.push(weight + "kg " + countMap[weight] + "장");
-    }
-  }
+  const parts = [];
 
-  return text + parts.join(", ");
+  plates.forEach((plate) => {
+    if (countMap[plate.weight] !== undefined) {
+      parts.push(`${plate.weight}kg ${countMap[plate.weight]}장`);
+    }
+  });
+
+  return `한쪽에 끼울 원판 : ${parts.join(", ")}`;
 }
 
 /* ---------------------------------------------------------
    7. 전체 계산
    --------------------------------------------------------- */
 function calculatePlates() {
-  var target = Number(targetInput.value);
-  var bar = Number(barSelect.value);
+  const targetText = targetInput.value.trim();
+  const bar = Number(barSelect.value);
 
-  if (validatePlate(target, bar) === false) {
+  if (validatePlate(targetText, bar) === false) {
     return;
   }
 
+  const target = Number(targetText);
+
   /* 바를 뺀 나머지를 양쪽으로 나눈다 */
-  var sideKg = (target - bar) / 2;
-  var picked = pickPlates(sideKg);
+  const sideKg = (target - bar) / 2;
+  const picked = pickPlates(sideKg);
 
   /* 실제로 끼운 무게를 다시 더해 본다 */
-  var pickedSum = 0;
-  for (var i = 0; i < picked.length; i = i + 1) {
-    pickedSum = pickedSum + picked[i].weight;
-  }
+  let pickedSum = 0;
 
-  var actual = bar + pickedSum * 2;
-  var diff = actual - target;
+  picked.forEach((plate) => {
+    pickedSum = pickedSum + plate.weight;
+  });
+
+  const actual = bar + pickedSum * 2;
+  const diff = actual - target;
+  const sign = diff >= 0 ? "+" : "";
 
   /* --- 결과 표시 --- */
-  sideWeight.textContent = round(pickedSum, 2);
-  actualTotal.textContent = round(actual, 2) + "kg";
-  diffWeight.textContent = (diff >= 0 ? "+" : "") + round(diff, 2) + "kg";
-  plateCount.textContent = picked.length + "장";
+  sideWeight.textContent = round2(pickedSum);
+  actualTotal.textContent = `${round2(actual)}kg`;
+  diffWeight.textContent = `${sign}${round2(diff)}kg`;
+  plateCount.textContent = `${picked.length}장`;
 
   drawBarbell(picked);
   plateText.textContent = describePlates(picked);
