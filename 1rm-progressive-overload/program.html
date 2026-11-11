@@ -24,7 +24,7 @@
   <main>
     <h1 class="page-title">증량 계획</h1>
     <p class="page-desc">
-      1RM과 훈련 목적을 고르면 주차별 증량 로드맵을 만들어 줍니다. 값을 바꾸면 표가 바로 다시 그려집니다.
+      네 가지 운동의 1RM과 훈련 목적을 입력하면 운동별 주차별 증량 로드맵을 만들어 줍니다. 값을 바꾸면 표가 바로 다시 그려집니다.
     </p>
 
     <div class="grid-2">
@@ -34,10 +34,15 @@
         <h2>설정</h2>
 
         <div class="field">
-          <label for="oneRM">현재 1RM (kg)</label>
-          <input type="text" id="oneRM" value="100" inputmode="decimal">
-          <button class="btn-mini" id="loadRMBtn" style="margin-top:8px">저장된 기록에서 불러오기</button>
-          <span class="error-msg" id="loadRMMsg"></span>
+          <p class="field-label">운동별 현재 1RM (kg)</p>
+          <div class="lift-inputs">
+            <div><label for="rm-squat">스쿼트</label><input type="text" id="rm-squat" value="100" inputmode="decimal"></div>
+            <div><label for="rm-bench">벤치프레스</label><input type="text" id="rm-bench" value="70" inputmode="decimal"></div>
+            <div><label for="rm-ohp">오버헤드프레스</label><input type="text" id="rm-ohp" value="40" inputmode="decimal"></div>
+            <div><label for="rm-deadlift">데드리프트</label><input type="text" id="rm-deadlift" value="120" inputmode="decimal"></div>
+          </div>
+          <button class="btn-mini" id="loadRMBtn" style="margin-top:8px">운동별 최신 기록 불러오기</button>
+          <p class="hint" id="loadRMMsg" role="status"></p>
         </div>
 
         <div class="field">
@@ -78,17 +83,10 @@
       <!-- ----- 요약 영역 ----- -->
       <section class="card">
         <h2>계획 요약</h2>
-        <div>
-          <span class="result-big" id="finalRM">-</span>
-          <span class="result-unit">kg</span>
-        </div>
-        <p class="hint">계획 종료 시점의 목표 1RM입니다.</p>
+        <p class="hint">마지막 주차의 운동별 목표 1RM입니다.</p>
+        <div class="lift-summary" id="liftSummary"></div>
 
         <div class="stat-row">
-          <div class="stat">
-            <small>총 증가량</small>
-            <b id="statGain">-</b>
-          </div>
           <div class="stat">
             <small>훈련 주차</small>
             <b id="statWeeks">-</b>
@@ -104,11 +102,13 @@
     <!-- ===== 주차별 로드맵 (program.js 가 행을 만든다) ===== -->
     <section class="card">
       <h2>주차별 로드맵</h2>
+      <p class="hint" id="programStatus" role="status"></p>
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
               <th>주차</th>
+              <th>운동</th>
               <th>목표 1RM</th>
               <th>강도</th>
               <th>훈련 중량</th>
