@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>1RM 계산 | 점진적 과부하 가이드</title>
+  <title>측정 | 점진적 과부하 가이드</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,26 +14,27 @@
       <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
       <ul class="menu" id="menu">
         <li><a href="index.html">홈</a></li>
-        <li><a href="main.html">1RM 계산</a></li>
-        <li><a href="program.html">증량 계획</a></li>
-        <li><a href="plate.html">원판 계산</a></li>
+        <li><a href="main.html">측정</a></li>
+        <li><a href="record.html">기록</a></li>
+        <li><a href="program.html">계획</a></li>
+        <li><a href="plate.html">보조</a></li>
         <li><a href="contact.html">문의</a></li>
       </ul>
     </div>
   </header>
 
   <main>
-    <h1 class="page-title">1RM 계산</h1>
+    <h1 class="page-title">측정</h1>
     <p class="page-desc">
       오늘 들었던 무게와 반복 수를 넣으면 1회 최대 반복 중량(1RM)을 추정합니다.
     </p>
 
     <!-- ===== 종목 선택 탭 (main.js 가 제어) ===== -->
     <div class="tabs" id="tabs">
-      <button class="tab active" data-event="squat">스쿼트</button>
-      <button class="tab" data-event="bench">벤치프레스</button>
-      <button class="tab" data-event="deadlift">데드리프트</button>
-      <button class="tab" data-event="ohp">오버헤드프레스</button>
+      <button class="tab active" id="tab-squat">스쿼트</button>
+      <button class="tab" id="tab-bench">벤치프레스</button>
+      <button class="tab" id="tab-deadlift">데드리프트</button>
+      <button class="tab" id="tab-ohp">오버헤드프레스</button>
     </div>
 
     <div class="grid-2">
@@ -44,19 +45,20 @@
 
         <div class="field">
           <label for="weight">들었던 무게 (kg)</label>
-          <input type="number" id="weight" value="80" min="1" max="500" step="0.5">
+          <input type="text" id="weight" value="80" inputmode="decimal">
         </div>
 
         <div class="field">
           <label for="reps">반복 횟수 (회)</label>
-          <input type="number" id="reps" value="5" min="1" max="12" step="1">
+          <input type="text" id="reps" value="5" inputmode="numeric">
         </div>
 
         <span class="error-msg" id="inputError"></span>
 
         <button class="btn" id="calcBtn">계산하기</button>
-        <button class="btn btn-ghost" id="resetBtn">초기화</button>
+        <button class="btn btn-ghost" id="saveBtn">이 기록 저장하기</button>
 
+        <p class="hint" id="saveMsg"></p>
         <p class="hint" id="eventHint"></p>
       </section>
 
@@ -67,7 +69,7 @@
           <span class="result-big" id="rmValue">-</span>
           <span class="result-unit">kg</span>
         </div>
-        <p class="hint">다섯 가지 공식의 평균값입니다.</p>
+        <p class="hint">네 가지 공식의 평균값입니다.</p>
 
         <div class="stat-row">
           <div class="stat">
@@ -86,46 +88,32 @@
       </section>
     </div>
 
-    <!-- ===== 지난 기록과 비교 (main.js 가 계산) ===== -->
+    <!-- ===== 직전 기록과 비교 (main.js 가 계산) ===== -->
     <section class="card">
-      <h2>지난 기록과 비교 — 나는 발전했을까?</h2>
+      <h2>직전 기록과 비교 — 나는 발전했을까?</h2>
       <p class="hint" style="margin-top:0; margin-bottom:16px">
-        예전에 들었던 무게와 횟수를 넣으면, 위에서 계산한 오늘 기록과 견주어 얼마나 늘었는지 알려 줍니다.
+        저장해 둔 같은 종목의 가장 최근 기록과 지금 값을 자동으로 견주어 줍니다.
       </p>
 
       <div class="grid-2">
         <div>
-          <div class="field">
-            <label for="prevWeight">지난 기록 — 무게 (kg)</label>
-            <input type="number" id="prevWeight" value="75" min="1" max="500" step="0.5">
-          </div>
-          <div class="field">
-            <label for="prevReps">지난 기록 — 반복 횟수 (회)</label>
-            <input type="number" id="prevReps" value="5" min="1" max="12" step="1">
-          </div>
-          <span class="error-msg" id="compareError"></span>
+          <span class="result-big" id="diffValue">-</span>
+          <span class="result-unit">kg</span>
+          <p class="hint" id="diffComment">추정 1RM의 변화량입니다.</p>
         </div>
 
-        <div>
-          <div>
-            <span class="result-big" id="diffValue">-</span>
-            <span class="result-unit">kg</span>
+        <div class="stat-row" style="margin-top:0">
+          <div class="stat">
+            <small>직전 1RM</small>
+            <b id="prevRM">-</b>
           </div>
-          <p class="hint" id="diffComment">추정 1RM의 변화량입니다.</p>
-
-          <div class="stat-row">
-            <div class="stat">
-              <small>지난 1RM</small>
-              <b id="prevRM">-</b>
-            </div>
-            <div class="stat">
-              <small>변화율</small>
-              <b id="diffRate">-</b>
-            </div>
-            <div class="stat">
-              <small>판정</small>
-              <b id="diffJudge">-</b>
-            </div>
+          <div class="stat">
+            <small>측정일</small>
+            <b id="prevDate">-</b>
+          </div>
+          <div class="stat">
+            <small>판정</small>
+            <b id="diffJudge">-</b>
           </div>
         </div>
       </div>
@@ -144,11 +132,12 @@
               <th>평균과의 차이</th>
             </tr>
           </thead>
-          <tbody id="formulaBody">
-            <tr><td colspan="4" style="color:var(--muted)">계산하기를 누르면 표시됩니다.</td></tr>
-          </tbody>
+          <tbody id="formulaBody"></tbody>
         </table>
       </div>
+      <p class="hint">
+        w 는 들었던 무게, r 은 반복 횟수입니다. 반복이 1회일 때는 그 무게가 곧 1RM이므로 공식을 쓰지 않습니다.
+      </p>
     </section>
 
     <!-- ===== %1RM 강도표 (main.js 가 행을 만든다) ===== -->
@@ -167,9 +156,7 @@
               <th>훈련 목적</th>
             </tr>
           </thead>
-          <tbody id="intensityBody">
-            <tr><td colspan="4" style="color:var(--muted)">계산하기를 누르면 표시됩니다.</td></tr>
-          </tbody>
+          <tbody id="intensityBody"></tbody>
         </table>
       </div>
     </section>
