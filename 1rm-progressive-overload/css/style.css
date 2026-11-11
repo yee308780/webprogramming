@@ -135,6 +135,24 @@ main {
   margin-bottom: 14px;
 }
 
+/* 내용이 적은 카드를 옆 카드 높이에 맞춰 가운데 정렬한다.
+   (측정 화면의 '추정 1RM' 카드) */
+.card-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.card-center h2 {
+  margin-bottom: 18px;
+}
+
+.card-center .result-big {
+  font-size: 64px;
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
