@@ -56,6 +56,19 @@ const goalWeightRM = document.querySelector("#goalWeightRM");
 const goalReps = document.querySelector("#goalReps");
 const goalRepsRM = document.querySelector("#goalRepsRM");
 
+/* 1RM 추이 그래프 영역 (14 캔버스) */
+const chart = document.querySelector("#chart");
+const ctx = chart.getContext("2d");
+const axisTop = document.querySelector("#axisTop");
+const axisMid = document.querySelector("#axisMid");
+const axisBottom = document.querySelector("#axisBottom");
+const chartFrom = document.querySelector("#chartFrom");
+const chartTo = document.querySelector("#chartTo");
+const chartMsg = document.querySelector("#chartMsg");
+
+/* 그래프 바깥 여백 */
+const PAD = 22;
+
 const diffValue = document.querySelector("#diffValue");
 const diffComment = document.querySelector("#diffComment");
 const prevRM = document.querySelector("#prevRM");
@@ -174,6 +187,116 @@ function calculate() {
   drawNextGoal(weight, reps);
   compareWithLastRecord();
   drawRecordTable();
+  drawChart();
+}
+
+/* ---------------------------------------------------------
+   6-1. 1RM 추이 그래프 그리기 (14 캔버스)
+   강의에서 다룬 메서드만 쓴다.
+     clearRect / beginPath / moveTo / lineTo / stroke / arc / fill
+   캔버스에 글자를 그리는 기능은 강의에 없으므로,
+   세로축 숫자와 날짜는 캔버스 밖 HTML 요소에 적는다.
+   --------------------------------------------------------- */
+function drawChart() {
+  const records = getRecordsOf(currentEvent);
+
+  /* 이전에 그린 내용을 모두 지운다 */
+  ctx.clearRect(0, 0, chart.width, chart.height);
+
+  if (records.length === 0) {
+    axisTop.textContent = "-";
+    axisMid.textContent = "-";
+    axisBottom.textContent = "-";
+    chartFrom.textContent = "";
+    chartTo.textContent = "";
+    chartMsg.textContent = "기록을 저장하면 여기에 그래프가 그려져요.";
+    return;
+  }
+  chartMsg.textContent = "";
+
+  /* --- 세로축 범위 정하기 --- */
+  let min = records[0].rm;
+  let max = records[0].rm;
+
+  records.forEach((record) => {
+    if (record.rm < min) {
+      min = record.rm;
+    }
+    if (record.rm > max) {
+      max = record.rm;
+    }
+  });
+
+  /* 기록이 하나뿐이거나 값이 모두 같으면 위아래로 여유를 준다 */
+  if (max - min < 5) {
+    min = min - 5;
+    max = max + 5;
+  }
+
+  const innerW = chart.width - PAD * 2;
+  const innerH = chart.height - PAD * 2;
+
+  /* --- 가로 눈금선 세 줄 --- */
+  ctx.strokeStyle = "#2e3845";
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 2; i = i + 1) {
+    const y = PAD + (innerH / 2) * i;
+
+    ctx.beginPath();
+    ctx.moveTo(PAD, y);
+    ctx.lineTo(chart.width - PAD, y);
+    ctx.stroke();
+  }
+
+  /* --- 점의 좌표를 미리 계산해 둔다 (11 배열과 객체) --- */
+  const points = [];
+
+  records.forEach((record, index) => {
+    let x;
+
+    if (records.length === 1) {
+      x = PAD + innerW / 2;        // 점이 하나면 가운데에 찍는다
+    } else {
+      x = PAD + (innerW / (records.length - 1)) * index;
+    }
+
+    const ratio = (record.rm - min) / (max - min);
+    const y = PAD + innerH - innerH * ratio;
+
+    points.push({ x: x, y: y });
+  });
+
+  /* --- 점들을 선으로 잇는다 --- */
+  if (points.length >= 2) {
+    ctx.strokeStyle = "#ff6b35";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+
+    for (let i = 1; i < points.length; i = i + 1) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.stroke();
+  }
+
+  /* --- 각 지점에 동그라미를 그린다 --- */
+  points.forEach((point) => {
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#12161c";
+    ctx.fill();
+    ctx.strokeStyle = "#ff6b35";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+
+  /* --- 축 숫자와 날짜는 HTML 요소에 적는다 --- */
+  axisTop.textContent = `${round1(max)}kg`;
+  axisMid.textContent = `${round1((max + min) / 2)}kg`;
+  axisBottom.textContent = `${round1(min)}kg`;
+  chartFrom.textContent = records[0].date;
+  chartTo.textContent = records[records.length - 1].date;
 }
 
 /* ---------------------------------------------------------
@@ -269,6 +392,7 @@ function removeRecord(target) {
   saveRecords(all);
   compareWithLastRecord();
   drawRecordTable();
+  drawChart();
 }
 
 /* ---------------------------------------------------------
@@ -354,9 +478,10 @@ function saveCurrentRecord() {
 
   saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
 
-  /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교와 목록을 다시 그린다 */
+  /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교·목록·그래프를 다시 그린다 */
   compareWithLastRecord();
   drawRecordTable();
+  drawChart();
 }
 
 /* ---------------------------------------------------------
@@ -374,9 +499,10 @@ clearAllBtn.addEventListener("click", () => {
   });
 
   saveRecords(kept);
-  saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 삭제했습니다.`;
+  saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 지웠어요.`;
   compareWithLastRecord();
   drawRecordTable();
+  drawChart();
 });
 
 /* ---------------------------------------------------------
