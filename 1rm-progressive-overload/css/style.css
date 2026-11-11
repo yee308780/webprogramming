@@ -492,6 +492,43 @@ tr.deload td {
   color: var(--muted);
 }
 
+/* ---------- 8-1. 1RM 추이 그래프 (캔버스) ---------- */
+
+/* 캔버스에는 글자를 그릴 수 없으므로 세로축 숫자를 HTML 로 옆에 붙인다 */
+.chart-wrap {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  min-width: 54px;
+  flex-shrink: 0;
+}
+
+#chart {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  background: var(--panel-2);
+  border-radius: 10px;
+}
+
+.chart-dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0 64px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* ---------- 9. plate.html 원판 그림 ---------- */
 .barbell {
   display: flex;

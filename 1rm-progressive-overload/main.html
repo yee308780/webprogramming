@@ -123,6 +123,32 @@
       </div>
     </section>
 
+    <!-- ===== 1RM 추이 그래프 (main.js 가 캔버스에 그린다) ===== -->
+    <section class="card">
+      <h2>1RM이 어떻게 변해 왔나요?</h2>
+      <p class="hint" style="margin-top:0; margin-bottom:16px">
+        저장한 기록이 쌓일수록 그래프가 길어져요. 오른쪽으로 올라가고 있다면 잘 하고 있는 거예요.
+      </p>
+
+      <div class="chart-wrap">
+        <!-- 캔버스에는 글자를 그리지 않고, 세로축 숫자는 HTML 로 표시한다 -->
+        <div class="chart-axis">
+          <span id="axisTop">-</span>
+          <span id="axisMid">-</span>
+          <span id="axisBottom">-</span>
+        </div>
+
+        <canvas id="chart" width="760" height="240"></canvas>
+      </div>
+
+      <div class="chart-dates">
+        <span id="chartFrom"></span>
+        <span id="chartTo"></span>
+      </div>
+
+      <p class="hint" id="chartMsg"></p>
+    </section>
+
     <!-- ===== 저장된 기록 목록 (main.js 가 행을 만든다) ===== -->
     <section class="card">
       <h2>저장된 기록</h2>
