@@ -15,10 +15,8 @@
       <ul class="menu" id="menu">
         <li><a href="index.html">홈</a></li>
         <li><a href="main.html">측정</a></li>
-        <li><a href="record.html">기록</a></li>
         <li><a href="program.html">계획</a></li>
         <li><a href="plate.html">보조</a></li>
-        <li><a href="contact.html">문의</a></li>
       </ul>
     </div>
   </header>
@@ -116,6 +114,36 @@
             <b id="diffJudge">-</b>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== 저장된 기록 목록 (main.js 가 행을 만든다) ===== -->
+    <section class="card">
+      <h2>저장된 기록</h2>
+      <p class="hint" style="margin-top:0; margin-bottom:14px">
+        이 종목으로 저장한 기록입니다. 최근 것이 맨 위에 옵니다.
+        기록은 서버로 전송되지 않고 지금 쓰는 브라우저 안에만 저장됩니다.
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>무게</th>
+              <th>반복</th>
+              <th>추정 1RM</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recordBody"></tbody>
+        </table>
+      </div>
+
+      <p class="hint" id="emptyMsg"></p>
+
+      <div style="margin-top:14px">
+        <button class="btn btn-ghost" id="clearAllBtn">이 종목 기록 전체 삭제</button>
       </div>
     </section>
 
