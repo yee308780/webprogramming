@@ -48,6 +48,7 @@ const weeksInput = document.querySelector("#weeks");
 const useDeloadBox = document.querySelector("#useDeload");
 const programError = document.querySelector("#programError");
 const buildBtn = document.querySelector("#buildBtn");
+const buildMsg = document.querySelector("#buildMsg");
 const loadRMBtn = document.querySelector("#loadRMBtn");
 const loadRMMsg = document.querySelector("#loadRMMsg");
 
@@ -75,6 +76,7 @@ tabs.forEach((tab) => {
     /* 그 운동에 기억해 둔 1RM 을 입력칸에 다시 넣는다 */
     oneRMInput.value = rmValues[currentLift];
     loadRMMsg.textContent = "";
+    buildMsg.textContent = "";
 
     buildProgram();
   });
@@ -126,7 +128,8 @@ function buildProgram() {
     gainMsg.textContent = "-";
     statWeeks.textContent = "-";
     statDeload.textContent = "-";
-    return;
+    buildMsg.textContent = "";
+    return false;      // 계획을 만들지 못했음을 알린다
   }
 
   const startRM = Number(rmText);
@@ -197,6 +200,8 @@ function buildProgram() {
   gainMsg.textContent = `지금보다 ${sign}${round1(gain)}kg 늘어나요.`;
   statWeeks.textContent = `${growthCount}주`;
   statDeload.textContent = `${deloadCount}회`;
+
+  return true;       // 계획을 정상적으로 만들었다
 }
 
 /* ---------------------------------------------------------
@@ -225,15 +230,29 @@ loadRMBtn.addEventListener("click", () => {
    7. 이벤트 연결 및 첫 실행
    값을 바꾸면 버튼을 누르지 않아도 표가 다시 그려진다.
    --------------------------------------------------------- */
-buildBtn.addEventListener("click", buildProgram);
+/* 설정을 바꾸면 표가 바로 다시 그려지므로, [계획 만들기] 버튼을 눌렀을 때는
+   표가 아니라 "만들었다"는 응답을 보여 준다.
+   그렇지 않으면 눌러도 화면이 그대로여서 동작하지 않는 것처럼 보인다. */
+buildBtn.addEventListener("click", () => {
+  if (buildProgram() === true) {
+    const liftName = lifts[currentLift].name;
+    buildMsg.textContent = `${liftName} ${weeksInput.value.trim()}주 계획을 만들었어요. 아래 로드맵을 확인해 보세요.`;
+  }
+});
+
+/* 설정이 바뀌면 안내 문구를 지우고 표만 다시 그린다 */
+function rebuild() {
+  buildMsg.textContent = "";
+  buildProgram();
+}
 
 oneRMInput.addEventListener("input", () => {
   loadRMMsg.textContent = "";
-  buildProgram();
+  rebuild();
 });
-weeksInput.addEventListener("input", buildProgram);
-goalSelect.addEventListener("change", buildProgram);
-increaseSelect.addEventListener("change", buildProgram);
-useDeloadBox.addEventListener("change", buildProgram);
+weeksInput.addEventListener("input", rebuild);
+goalSelect.addEventListener("change", rebuild);
+increaseSelect.addEventListener("change", rebuild);
+useDeloadBox.addEventListener("change", rebuild);
 
 buildProgram();   // 페이지가 열리면 기본값으로 한 번 만들어 둔다
