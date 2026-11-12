@@ -80,8 +80,10 @@ const clearAllBtn = document.querySelector("#clearAllBtn");
 
 const tabs = document.querySelectorAll(".tab");
 
-/* 계산한 1RM 을 저장 버튼에서도 쓰기 위해 보관해 둔다 */
+/* 마지막으로 계산한 결과를 저장 버튼과 종목 탭에서 다시 쓰기 위해 보관해 둔다 */
 let currentRM = 0;
+let lastWeight = 0;
+let lastReps = 0;
 
 /* ---------------------------------------------------------
    3. 종목 선택 탭 (06 이벤트)
@@ -93,7 +95,12 @@ tabs.forEach((tab) => {
     e.target.classList.add("active");
 
     currentEvent = e.target.id.split("-")[1];
-    calculate();
+    saveMsg.textContent = "";
+
+    /* 1RM 값 자체는 종목과 무관하므로 다시 계산하지 않는다.
+       종목에 따라 달라지는 부분만 새로 그린다. */
+    drawNextGoal(lastWeight, lastReps);
+    refreshRecordViews();
   });
 });
 
@@ -156,24 +163,39 @@ function estimateRM(weight, reps) {
 
 /* ---------------------------------------------------------
    7. 핵심 계산
+   [계산하기] 를 눌렀을 때만 실행한다.
+   입력하는 도중에 숫자가 계속 바뀌면 버튼을 누를 이유가 없어지고,
+   잘못 누른 값까지 결과로 보이기 때문이다.
+   올바르게 계산했으면 true 를 돌려준다.
    --------------------------------------------------------- */
 function calculate() {
   const weightText = weightInput.value.trim();
   const repsText = repsInput.value.trim();
 
   if (validateInput(weightText, repsText) === false) {
-    return;     // 입력이 잘못되었으면 계산하지 않는다
+    return false;     // 입력이 잘못되었으면 계산하지 않는다
   }
 
-  const weight = Number(weightText);
-  const reps = Number(repsText);
+  /* 계산에 쓴 값을 기억해 둔다.
+     종목 탭을 바꿀 때 다시 쓰기 위해서다. */
+  lastWeight = Number(weightText);
+  lastReps = Number(repsText);
 
-  currentRM = round1(estimateRM(weight, reps));
+  currentRM = round1(estimateRM(lastWeight, lastReps));
 
-  /* --- 큰 숫자로 평균값 표시 --- */
+  /* --- 큰 숫자로 결과 표시 --- */
   rmValue.textContent = currentRM;
 
-  drawNextGoal(weight, reps);
+  drawNextGoal(lastWeight, lastReps);
+  refreshRecordViews();
+  return true;
+}
+
+/* ---------------------------------------------------------
+   7-0. 기록과 관련된 부분만 다시 그린다
+   저장·삭제·종목 변경처럼 입력값과 상관없이 바뀌는 경우에 쓴다.
+   --------------------------------------------------------- */
+function refreshRecordViews() {
   compareWithLastRecord();
   drawRecordTable();
   drawChart();
@@ -379,9 +401,7 @@ function removeRecord(target) {
   }
 
   saveRecords(all);
-  compareWithLastRecord();
-  drawRecordTable();
-  drawChart();
+  refreshRecordViews();
 }
 
 /* ---------------------------------------------------------
@@ -430,10 +450,10 @@ function compareWithLastRecord() {
    11. 기록 저장 (17 웹 API)
    --------------------------------------------------------- */
 function saveCurrentRecord() {
-  const weightText = weightInput.value.trim();
-  const repsText = repsInput.value.trim();
-
-  if (validateInput(weightText, repsText) === false) {
+  /* 입력칸을 고치고 [계산하기] 를 누르지 않은 채 저장하면
+     화면의 1RM 과 저장되는 값이 어긋난다.
+     그래서 저장하기 전에 먼저 계산부터 한 번 한다. */
+  if (calculate() === false) {
     saveMsg.textContent = "";
     return;
   }
@@ -441,17 +461,15 @@ function saveCurrentRecord() {
   addRecord({
     date: todayText(),
     event: currentEvent,
-    weight: Number(weightText),
-    reps: Number(repsText),
+    weight: lastWeight,
+    reps: lastReps,
     rm: currentRM
   });
 
   saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
 
-  /* 방금 저장한 기록이 곧 직전 기록이 되므로 비교·목록·그래프를 다시 그린다 */
-  compareWithLastRecord();
-  drawRecordTable();
-  drawChart();
+  /* 방금 저장한 기록이 곧 직전 기록이 되므로 다시 그린다 */
+  refreshRecordViews();
 }
 
 /* ---------------------------------------------------------
@@ -470,9 +488,7 @@ clearAllBtn.addEventListener("click", () => {
 
   saveRecords(kept);
   saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 지웠어요.`;
-  compareWithLastRecord();
-  drawRecordTable();
-  drawChart();
+  refreshRecordViews();
 });
 
 /* ---------------------------------------------------------
@@ -481,14 +497,15 @@ clearAllBtn.addEventListener("click", () => {
 calcBtn.addEventListener("click", calculate);
 saveBtn.addEventListener("click", saveCurrentRecord);
 
-/* 입력을 바꾸는 즉시 다시 계산해 준다 */
+/* 입력을 고치는 동안에는 결과를 바꾸지 않는다.
+   [계산하기] 를 눌러야 반영되므로, 앞서 띄운 안내 문구만 지워 준다. */
 weightInput.addEventListener("input", () => {
   saveMsg.textContent = "";
-  calculate();
+  inputError.textContent = "";
 });
 repsInput.addEventListener("input", () => {
   saveMsg.textContent = "";
-  calculate();
+  inputError.textContent = "";
 });
 
 calculate();      // 페이지가 열리자마자 기본값으로 한 번 계산해 둔다
