@@ -529,6 +529,60 @@ tr.deload td {
   color: var(--muted);
 }
 
+/* ---------- 8-2. total.html 종목별 기록 목록 ---------- */
+.lift-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lift-row {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.lift-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lift-row b {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 2px 0 8px;
+}
+
+.lift-row b.lift-none {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.lift-row span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 3대 합계에서 차지하는 비중 막대 */
+.lift-bar {
+  height: 8px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lift-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
 /* ---------- 9. plate.html 원판 그림 ---------- */
 .barbell {
   display: flex;
