@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>증량 계획 | 점진적 과부하 가이드</title>
+  <title>계획 | 점진적 과부하 가이드</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,10 +22,18 @@
   </header>
 
   <main>
-    <h1 class="page-title">증량 계획</h1>
+    <h1 class="page-title">계획</h1>
     <p class="page-desc">
-      네 가지 운동의 1RM과 훈련 목적을 입력하면 운동별 주차별 증량 로드맵을 만들어 줍니다. 값을 바꾸면 표가 바로 다시 그려집니다.
+      운동을 고르고 지금 1RM을 넣어 보세요. 몇 주에 걸쳐 어떻게 올릴지 주차별로 짜 드립니다.
     </p>
+
+    <!-- ===== 종목 선택 탭 (program.js 가 제어) ===== -->
+    <div class="tabs" id="tabs">
+      <button class="tab active" id="tab-squat">스쿼트</button>
+      <button class="tab" id="tab-bench">벤치프레스</button>
+      <button class="tab" id="tab-deadlift">데드리프트</button>
+      <button class="tab" id="tab-ohp">오버헤드프레스</button>
+    </div>
 
     <div class="grid-2">
 
@@ -34,15 +42,10 @@
         <h2>설정</h2>
 
         <div class="field">
-          <p class="field-label">운동별 현재 1RM (kg)</p>
-          <div class="lift-inputs">
-            <div><label for="rm-squat">스쿼트</label><input type="text" id="rm-squat" value="100" inputmode="decimal"></div>
-            <div><label for="rm-bench">벤치프레스</label><input type="text" id="rm-bench" value="70" inputmode="decimal"></div>
-            <div><label for="rm-ohp">오버헤드프레스</label><input type="text" id="rm-ohp" value="40" inputmode="decimal"></div>
-            <div><label for="rm-deadlift">데드리프트</label><input type="text" id="rm-deadlift" value="120" inputmode="decimal"></div>
-          </div>
-          <button class="btn-mini" id="loadRMBtn" style="margin-top:8px">운동별 최신 기록 불러오기</button>
-          <p class="hint" id="loadRMMsg" role="status"></p>
+          <label for="oneRM">지금 1RM (kg)</label>
+          <input type="text" id="oneRM" value="100" inputmode="decimal">
+          <button class="btn-mini" id="loadRMBtn" style="margin-top:8px">측정 기록에서 가져오기</button>
+          <span class="error-msg" id="loadRMMsg"></span>
         </div>
 
         <div class="field">
@@ -71,7 +74,7 @@
         <div class="field">
           <label>
             <input type="checkbox" id="useDeload" checked style="width:auto; margin-right:6px">
-            4주마다 디로드 주차 넣기
+            4주마다 가볍게 쉬어 가는 주 넣기
           </label>
         </div>
 
@@ -81,18 +84,21 @@
       </section>
 
       <!-- ----- 요약 영역 ----- -->
-      <section class="card">
-        <h2>계획 요약</h2>
-        <p class="hint">마지막 주차의 운동별 목표 1RM입니다.</p>
-        <div class="lift-summary" id="liftSummary"></div>
+      <section class="card card-center">
+        <h2 id="summaryTitle">마지막 주 목표</h2>
+        <div>
+          <span class="result-big" id="finalRM">-</span>
+          <span class="result-unit">kg</span>
+        </div>
+        <p class="hint" id="gainMsg">-</p>
 
-        <div class="stat-row">
+        <div class="stat-row" style="width:100%">
           <div class="stat">
-            <small>훈련 주차</small>
+            <small>훈련하는 주</small>
             <b id="statWeeks">-</b>
           </div>
           <div class="stat">
-            <small>디로드</small>
+            <small>쉬어 가는 주</small>
             <b id="statDeload">-</b>
           </div>
         </div>
@@ -101,14 +107,12 @@
 
     <!-- ===== 주차별 로드맵 (program.js 가 행을 만든다) ===== -->
     <section class="card">
-      <h2>주차별 로드맵</h2>
-      <p class="hint" id="programStatus" role="status"></p>
+      <h2 id="roadmapTitle">주차별 로드맵</h2>
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
               <th>주차</th>
-              <th>운동</th>
               <th>목표 1RM</th>
               <th>강도</th>
               <th>훈련 중량</th>
@@ -121,16 +125,11 @@
         </table>
       </div>
       <p class="hint">
-        훈련 중량은 2.5kg 단위로 반올림했습니다. 노란색 줄은 디로드 주차로, 강도를 낮춰 회복하는 기간입니다.
+        훈련 중량은 바벨에 올릴 수 있도록 2.5kg 단위로 맞췄어요. 노란 줄은 가볍게 쉬어 가는 주입니다.
       </p>
     </section>
 
   </main>
-
-  <footer>
-    웹프로그래밍 개인프로젝트 · 2026학년도 2학기<br>
-    계획대로 증량이 되지 않는다면 수면·식사·회복을 먼저 점검하세요.
-  </footer>
 
   <script src="js/common.js"></script>
   <script src="js/program.js"></script>

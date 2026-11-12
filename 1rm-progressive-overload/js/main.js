@@ -1,10 +1,10 @@
 /* =========================================================
    main.js - 1RM(1회 최대 반복 중량) 측정과 기록 저장
    담당 기능 : (1) 종목 선택 탭 전환
-               (2) 무게와 반복 수로 1RM 추정 (공식 4가지)
-               (3) 공식별 비교표와 강도별 중량표 생성
-               (4) 직전 기록과 비교해 발전 여부 판정
-               (5) 기록을 localStorage 에 저장
+               (2) 무게와 반복 수로 1RM 추정 (공식 네 가지의 평균)
+               (3) 직전 기록과 비교해 발전 여부 판정
+               (4) 다음에 도전할 무게와 횟수 제안
+               (5) 기록 저장·목록·삭제와 추이 그래프
    사용 강의 : 02 자료형 / 03 제어문 / 05 DOM / 06 이벤트
                07 DOM 활용 / 08 내장 객체 / 09 객체
                10 문자열과 배열 / 11 배열과 객체 / 17 웹 API
@@ -48,7 +48,6 @@ const saveBtn = document.querySelector("#saveBtn");
 const saveMsg = document.querySelector("#saveMsg");
 
 const rmValue = document.querySelector("#rmValue");
-const formulaBody = document.querySelector("#formulaBody");
 
 /* 다음 목표 제안 영역 */
 const goalWeight = document.querySelector("#goalWeight");
@@ -137,29 +136,22 @@ function validateInput(weightText, repsText) {
 }
 
 /* ---------------------------------------------------------
-   5. 공식 네 가지를 모두 계산한다
-   돌려주는 값 : list(공식별 결과), average(평균값)
+   5. 네 가지 공식으로 계산한 값의 평균을 돌려준다
    --------------------------------------------------------- */
-function estimateAll(weight, reps) {
-  const list = [];
+function estimateRM(weight, reps) {
   let sum = 0;
 
   formulas.forEach((formula) => {
-    let value;
-
     /* 1회를 들었다면 그 무게가 곧 1RM 이다.
        공식에 그대로 넣으면 실제보다 크게 나오므로 따로 처리한다. */
     if (reps === 1) {
-      value = weight;
+      sum = sum + weight;
     } else {
-      value = formula.calc(weight, reps);
+      sum = sum + formula.calc(weight, reps);
     }
-
-    list.push(value);
-    sum = sum + value;
   });
 
-  return { list: list, average: sum / formulas.length };
+  return sum / formulas.length;
 }
 
 /* ---------------------------------------------------------
@@ -176,14 +168,11 @@ function calculate() {
   const weight = Number(weightText);
   const reps = Number(repsText);
 
-  const estimate = estimateAll(weight, reps);
-  const average = estimate.average;
-  currentRM = round1(average);
+  currentRM = round1(estimateRM(weight, reps));
 
   /* --- 큰 숫자로 평균값 표시 --- */
   rmValue.textContent = currentRM;
 
-  drawFormulaTable(estimate.list, average);
   drawNextGoal(weight, reps);
   compareWithLastRecord();
   drawRecordTable();
@@ -309,7 +298,7 @@ function drawChart() {
 function drawNextGoal(weight, reps) {
   /* (1) 무게 올리기 — 종목별 증량 폭만큼 더한다 */
   const nextWeight = weight + events[currentEvent].step;
-  const rmByWeight = estimateAll(nextWeight, reps).average;
+  const rmByWeight = estimateRM(nextWeight, reps);
 
   goalWeight.textContent = `${nextWeight}kg × ${reps}회`;
   goalWeightRM.textContent = `성공하면 1RM ${round1(rmByWeight)}kg`;
@@ -322,7 +311,7 @@ function drawNextGoal(weight, reps) {
   }
 
   const nextReps = reps + 1;
-  const rmByReps = estimateAll(weight, nextReps).average;
+  const rmByReps = estimateRM(weight, nextReps);
 
   goalReps.textContent = `${weight}kg × ${nextReps}회`;
   goalRepsRM.textContent = `성공하면 1RM ${round1(rmByReps)}kg`;
@@ -393,25 +382,6 @@ function removeRecord(target) {
   compareWithLastRecord();
   drawRecordTable();
   drawChart();
-}
-
-/* ---------------------------------------------------------
-   8. 공식별 비교표 생성 (07 DOM 활용하기)
-   --------------------------------------------------------- */
-function drawFormulaTable(results, average) {
-  clearTable(formulaBody);
-
-  formulas.forEach((formula, index) => {
-    const value = results[index];
-    const diff = value - average;
-
-    /* 평균보다 크면 + 를 붙여 준다 */
-    const sign = diff >= 0 ? "+" : "";
-
-    formulaBody.appendChild(
-      createRow([formula.name, `${round1(value)}kg`, `${sign}${round1(diff)}kg`])
-    );
-  });
 }
 
 /* ---------------------------------------------------------
