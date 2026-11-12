@@ -1,9 +1,8 @@
 /* =========================================================
    support.js - 3대 합계와 목표 도달 시점 계산
    담당 기능 : (1) 운동별 1RM 을 입력받아 3대 합계 계산
-               (2) 종목별 비중을 막대로 표시
-               (3) 목표 합계까지 몇 주 걸릴지, 그때가 언제인지 계산
-   사용 강의 : 03 제어문(while) / 05 DOM / 06 이벤트 / 07 DOM 활용
+               (2) 목표 합계까지 몇 주 걸릴지, 그때가 언제인지 계산
+   사용 강의 : 03 제어문(while) / 05 DOM / 06 이벤트
                08 내장 객체(Date) / 09 객체 / 10 문자열과 배열
                11 배열과 객체
    ========================================================= */
@@ -27,7 +26,6 @@ const inputError = document.querySelector("#inputError");
 const totalBtn = document.querySelector("#totalBtn");
 const totalValue = document.querySelector("#totalValue");
 const totalMsg = document.querySelector("#totalMsg");
-const liftListBox = document.querySelector("#liftList");
 
 const targetInput = document.querySelector("#targetTotal");
 const goalIncrease = document.querySelector("#goalIncrease");
@@ -77,7 +75,7 @@ function readLifts() {
 }
 
 /* ---------------------------------------------------------
-   4. 3대 합계와 종목별 비중 그리기 (07 DOM 활용하기)
+   4. 3대 합계 구하기
    올바르게 계산했으면 true 를 돌려준다.
    --------------------------------------------------------- */
 function calcTotal() {
@@ -114,69 +112,11 @@ function calcTotal() {
     }
   }
 
-  drawLiftBars(values, sum);
   return true;
 }
 
 /* ---------------------------------------------------------
-   5. 종목별 비중 막대 만들기
-   --------------------------------------------------------- */
-function drawLiftBars(values, sum) {
-  liftListBox.innerHTML = "";
-
-  liftItems.forEach((item) => {
-    const value = values[item.id];
-
-    const row = document.createElement("div");
-    row.className = "lift-row";
-
-    /* 종목 이름 */
-    const nameBox = document.createElement("small");
-    nameBox.textContent = item.big === true ? item.name : `${item.name} (3대 제외)`;
-    row.appendChild(nameBox);
-
-    if (value === 0) {
-      const none = document.createElement("b");
-      none.className = "lift-none";
-      none.textContent = "입력 안 함";
-      row.appendChild(none);
-      liftListBox.appendChild(row);
-      return;
-    }
-
-    const valueBox = document.createElement("b");
-    valueBox.textContent = `${value}kg`;
-    row.appendChild(valueBox);
-
-    /* 비중 막대. 3대에 들어가는 종목만 합계 대비 비율을 그린다. (05 style) */
-    const barBox = document.createElement("div");
-    barBox.className = "lift-bar";
-
-    const bar = document.createElement("div");
-    bar.className = "lift-bar-fill";
-
-    if (item.big === true && sum > 0) {
-      const percent = Math.round((value / sum) * 100);
-      bar.style.width = `${percent}%`;
-
-      const share = document.createElement("span");
-      share.textContent = `3대의 ${percent}%`;
-      row.appendChild(barBox);
-      barBox.appendChild(bar);
-      row.appendChild(share);
-      liftListBox.appendChild(row);
-      return;
-    }
-
-    bar.style.width = "0%";
-    barBox.appendChild(bar);
-    row.appendChild(barBox);
-    liftListBox.appendChild(row);
-  });
-}
-
-/* ---------------------------------------------------------
-   6. 목표까지 몇 주 걸릴지 센다 (03 제어문의 while)
+   5. 목표까지 몇 주 걸릴지 센다 (03 제어문의 while)
    목표에 닿을 때까지 한 주씩 증량해 보면서 주를 센다.
    영영 닿지 못하는 경우를 대비해 520주(10년)에서 멈춘다.
    --------------------------------------------------------- */
@@ -193,7 +133,7 @@ function countWeeksToTarget(start, target, rate) {
 }
 
 /* ---------------------------------------------------------
-   7. 오늘부터 N주 뒤가 몇 년 몇 월인지 구한다 (08 Date)
+   6. 오늘부터 N주 뒤가 몇 년 몇 월인지 구한다 (08 Date)
    --------------------------------------------------------- */
 function dateAfterWeeks(weeks) {
   const day = new Date();
@@ -203,7 +143,7 @@ function dateAfterWeeks(weeks) {
 }
 
 /* ---------------------------------------------------------
-   8. 목표 계산 실행
+   7. 목표 계산 실행
    입력칸을 고치고 합계를 다시 내지 않은 채 누를 수 있으므로,
    목표를 계산하기 전에 합계부터 한 번 구한다.
    --------------------------------------------------------- */
@@ -266,7 +206,7 @@ function predict() {
 }
 
 /* ---------------------------------------------------------
-   9. 이벤트 연결 및 첫 실행
+   8. 이벤트 연결 및 첫 실행
    입력하는 동안에는 결과를 바꾸지 않고 안내 문구만 지운다.
    --------------------------------------------------------- */
 totalBtn.addEventListener("click", calcTotal);
