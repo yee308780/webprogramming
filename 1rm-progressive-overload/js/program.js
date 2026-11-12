@@ -1,148 +1,238 @@
-/* 네 가지 운동의 1RM을 각각 사용해 주차별 증량 계획을 만든다. */
-const lifts = [
-  { key: "squat", name: "스쿼트" },
-  { key: "bench", name: "벤치프레스" },
-  { key: "ohp", name: "오버헤드프레스" },
-  { key: "deadlift", name: "데드리프트" }
-];
+/* =========================================================
+   program.js - 운동별 주차 증량 계획 만들기
+   담당 기능 : (1) 운동 선택 탭 전환
+               (2) 선택한 운동의 1RM 과 설정으로 주차별 로드맵 생성
+               (3) 측정 화면에 저장해 둔 기록에서 1RM 가져오기
+               09 객체 / 10 문자열과 배열 / 11 배열과 객체 / 17 웹 API
+   ========================================================= */
 
-const goals = {
-  strength: { percent: 85, sets: 5, reps: 3 },
-  hypertrophy: { percent: 75, sets: 4, reps: 8 },
-  endurance: { percent: 60, sets: 3, reps: 15 }
+/* ---------------------------------------------------------
+   1. 데이터 정의
+   --------------------------------------------------------- */
+const lifts = {
+  squat: { name: "스쿼트" },
+  bench: { name: "벤치프레스" },
+  deadlift: { name: "데드리프트" },
+  ohp: { name: "오버헤드프레스" }
 };
+
+/* 운동마다 입력한 1RM 을 따로 기억해 둔다.
+   탭을 바꿔도 앞서 넣은 값이 사라지지 않도록 하기 위해서다. */
+const rmValues = {
+  squat: 100,
+  bench: 70,
+  deadlift: 120,
+  ohp: 40
+};
+
+let currentLift = "squat";    // 지금 보고 있는 운동
+
+/* 훈련 목적별 기준값 */
+const goals = {
+  strength: { label: "근력", percent: 85, sets: 5, reps: 3 },
+  hypertrophy: { label: "근비대", percent: 75, sets: 4, reps: 8 },
+  endurance: { label: "근지구력", percent: 60, sets: 3, reps: 15 }
+};
+
+/* 쉬어 가는 주에 강도를 몇 %p 낮출지 */
 const DELOAD_DROP = 15;
 
+/* ---------------------------------------------------------
+   2. 화면 요소 찾아 두기
+   --------------------------------------------------------- */
+const oneRMInput = document.querySelector("#oneRM");
 const goalSelect = document.querySelector("#goal");
 const increaseSelect = document.querySelector("#increase");
 const weeksInput = document.querySelector("#weeks");
 const useDeloadBox = document.querySelector("#useDeload");
 const programError = document.querySelector("#programError");
+const buildBtn = document.querySelector("#buildBtn");
+const loadRMBtn = document.querySelector("#loadRMBtn");
 const loadRMMsg = document.querySelector("#loadRMMsg");
-const liftSummary = document.querySelector("#liftSummary");
-const programBody = document.querySelector("#programBody");
-const programStatus = document.querySelector("#programStatus");
+
+const summaryTitle = document.querySelector("#summaryTitle");
+const roadmapTitle = document.querySelector("#roadmapTitle");
+const finalRM = document.querySelector("#finalRM");
+const gainMsg = document.querySelector("#gainMsg");
 const statWeeks = document.querySelector("#statWeeks");
 const statDeload = document.querySelector("#statDeload");
 
-function clearProgram() {
-  clearTable(programBody);
-  liftSummary.replaceChildren();
-  statWeeks.textContent = "-";
-  statDeload.textContent = "-";
-}
+const programBody = document.querySelector("#programBody");
+const tabs = document.querySelectorAll(".tab");
 
-function readProgramInputs() {
-  const startRMs = {};
-  for (const lift of lifts) {
-    const text = document.querySelector(`#rm-${lift.key}`).value.trim();
-    if (!isNumberText(text) || Number(text) < 20 || Number(text) > 400) {
-      programError.textContent = `${lift.name} 1RM을 20~400kg 사이의 숫자로 입력해 주세요.`;
-      return null;
-    }
-    startRMs[lift.key] = Number(text);
+/* ---------------------------------------------------------
+   3. 운동 선택 탭
+   버튼의 id 가 "tab-squat" 모양이므로 "-" 로 잘라 운동을 얻는다.
+   --------------------------------------------------------- */
+tabs.forEach((tab) => {
+  tab.addEventListener("click", (e) => {
+    tabs.forEach((other) => other.classList.remove("active"));
+    e.target.classList.add("active");
+
+    currentLift = e.target.id.split("-")[1];
+
+    /* 그 운동에 기억해 둔 1RM 을 입력칸에 다시 넣는다 */
+    oneRMInput.value = rmValues[currentLift];
+    loadRMMsg.textContent = "";
+
+    buildProgram();
+  });
+});
+
+/* ---------------------------------------------------------
+   4. 입력값 검사
+   --------------------------------------------------------- */
+function validateProgram(rmText, weeksText) {
+  if (rmText === "" || weeksText === "") {
+    programError.textContent = "1RM 과 계획 기간을 모두 입력해 주세요.";
+    return false;
+  }
+  if (isNumberText(rmText) === false || isNumberText(weeksText) === false) {
+    programError.textContent = "숫자만 입력해 주세요.";
+    return false;
   }
 
-  const weeksText = weeksInput.value.trim();
+  const oneRM = Number(rmText);
   const weeks = Number(weeksText);
-  if (!isNumberText(weeksText) || !Number.isInteger(weeks) || weeks < 4 || weeks > 16) {
-    programError.textContent = "계획 기간은 4~16주 사이의 정수로 입력해 주세요.";
-    return null;
+
+  if (oneRM < 20 || oneRM > 400) {
+    programError.textContent = "1RM 은 20kg 이상 400kg 이하로 입력해 주세요.";
+    return false;
   }
+  if (weeks < 4 || weeks > 16) {
+    programError.textContent = "계획 기간은 4주 이상 16주 이하로 정해 주세요.";
+    return false;
+  }
+
   programError.textContent = "";
-  return { startRMs, weeks };
-}
-
-function buildProgram() {
-  const inputs = readProgramInputs();
-  clearProgram();
-  programStatus.textContent = "";
-  if (inputs === null) return false;
-
-  const { startRMs, weeks } = inputs;
-  const targetRMs = { ...startRMs };
-  const increase = Number(increaseSelect.value);
-  const goal = goals[goalSelect.value];
-  const useDeload = useDeloadBox.checked;
-  let trainingWeeks = 0;
-  let deloadWeeks = 0;
-
-  for (let week = 1; week <= weeks; week += 1) {
-    // 이전 주가 훈련 주차였을 때만 이번 주 목표를 올린다.
-    if (week > 1 && !(useDeload && (week - 1) % 4 === 0)) {
-      for (const lift of lifts) {
-        targetRMs[lift.key] *= 1 + increase / 100;
-      }
-    }
-
-    const isDeload = useDeload && week % 4 === 0;
-    const percent = goal.percent - (isDeload ? DELOAD_DROP : 0);
-    const sets = goal.sets - (isDeload ? 1 : 0);
-    if (isDeload) deloadWeeks += 1;
-    else trainingWeeks += 1;
-
-    for (const lift of lifts) {
-      const target = targetRMs[lift.key];
-      const load = roundToPlate(target * percent / 100);
-      const row = createRow([
-        `${week}주차`, lift.name, `${round1(target)}kg`, `${percent}%`,
-        `${load}kg`, `${sets} × ${goal.reps}`, `${load * sets * goal.reps}kg`,
-        isDeload ? "디로드 (회복)" : "증량"
-      ]);
-      if (isDeload) row.classList.add("deload");
-      programBody.appendChild(row);
-    }
-  }
-
-  for (const lift of lifts) {
-    const item = document.createElement("div");
-    item.className = "lift-result";
-    const name = document.createElement("small");
-    name.textContent = lift.name;
-    const value = document.createElement("b");
-    value.textContent = `${round1(targetRMs[lift.key])}kg`;
-    const gain = document.createElement("span");
-    gain.textContent = `+${round1(targetRMs[lift.key] - startRMs[lift.key])}kg`;
-    item.append(name, value, gain);
-    liftSummary.appendChild(item);
-  }
-  statWeeks.textContent = `${trainingWeeks}주`;
-  statDeload.textContent = `${deloadWeeks}회`;
   return true;
 }
 
-document.querySelector("#loadRMBtn").addEventListener("click", () => {
-  const records = loadRecords();
-  const found = [];
+/* ---------------------------------------------------------
+   5. 계획 만들기 (핵심)
+   --------------------------------------------------------- */
+function buildProgram() {
+  const rmText = oneRMInput.value.trim();
+  const weeksText = weeksInput.value.trim();
 
-  for (const lift of lifts) {
-    for (let i = records.length - 1; i >= 0; i -= 1) {
-      const record = records[i];
-      if (record.event === lift.key && Number(record.rm) >= 20 && Number(record.rm) <= 400) {
-        document.querySelector(`#rm-${lift.key}`).value = record.rm;
-        found.push(lift.name);
-        break;
-      }
+  const liftName = lifts[currentLift].name;
+  summaryTitle.textContent = `${liftName} 마지막 주 목표`;
+  roadmapTitle.textContent = `${liftName} 주차별 로드맵`;
+
+  if (validateProgram(rmText, weeksText) === false) {
+    clearTable(programBody);
+    finalRM.textContent = "-";
+    gainMsg.textContent = "-";
+    statWeeks.textContent = "-";
+    statDeload.textContent = "-";
+    return;
+  }
+
+  const startRM = Number(rmText);
+  const weeks = Number(weeksText);
+  const increase = Number(increaseSelect.value);
+  const useDeload = useDeloadBox.checked;
+  const goal = goals[goalSelect.value];
+
+  /* 지금 운동의 1RM 을 기억해 둔다 */
+  rmValues[currentLift] = startRM;
+
+  clearTable(programBody);
+
+  /* 증량할 때마다 곱해 나간다.
+     거듭제곱 함수를 쓰지 않고 주차를 돌면서 직접 곱한다. */
+  let targetRM = startRM;
+  let growthCount = 0;    // 실제로 증량한 주 수
+  let deloadCount = 0;    // 쉬어 가는 주 수
+
+  for (let week = 1; week <= weeks; week = week + 1) {
+    /* 4주마다 쉬어 가는 주로 삼는다 (설정을 켠 경우에만) */
+    const isDeload = useDeload === true && week % 4 === 0;
+
+    let percent = goal.percent;
+    let sets = goal.sets;
+    let note = "증량";
+
+    if (isDeload === true) {
+      percent = goal.percent - DELOAD_DROP;
+      sets = goal.sets - 1;
+      note = "쉬어 가는 주";
+      deloadCount = deloadCount + 1;
+    }
+
+    /* 실제 바벨에 올릴 수 있는 무게로 맞춘다 */
+    const load = roundToPlate((targetRM * percent) / 100);
+    const volume = load * sets * goal.reps;
+
+    const tr = createRow([
+      `${week}주차`,
+      `${round1(targetRM)}kg`,
+      `${percent}%`,
+      `${load}kg`,
+      `${sets} × ${goal.reps}`,
+      `${volume}kg`,
+      note
+    ]);
+
+    /* 쉬어 가는 주는 색을 다르게 표시한다 */
+    if (isDeload === true) {
+      tr.classList.add("deload");
+    }
+
+    programBody.appendChild(tr);
+
+    /* 쉬어 가는 주가 아닐 때만 다음 주 증량에 반영한다 */
+    if (isDeload === false) {
+      targetRM = targetRM * (1 + increase / 100);
+      growthCount = growthCount + 1;
     }
   }
 
-  loadRMMsg.textContent = found.length === 0
-    ? "저장된 운동 기록이 없습니다. 측정 화면에서 기록을 저장해 주세요."
-    : `${found.join(", ")}의 최신 기록을 불러왔습니다. 기록이 없는 운동은 입력값을 유지했습니다.`;
+  /* --- 요약 정보 채우기 --- */
+  const gain = targetRM - startRM;
+  const sign = gain >= 0 ? "+" : "";
+
+  finalRM.textContent = round1(targetRM);
+  gainMsg.textContent = `지금보다 ${sign}${round1(gain)}kg 늘어나요.`;
+  statWeeks.textContent = `${growthCount}주`;
+  statDeload.textContent = `${deloadCount}회`;
+}
+
+/* ---------------------------------------------------------
+   6. 측정 기록에서 1RM 가져오기
+   지금 고른 운동의 가장 최근 기록을 찾아 입력칸에 넣는다.
+   --------------------------------------------------------- */
+loadRMBtn.addEventListener("click", () => {
+  const records = getRecordsOf(currentLift);
+  const liftName = lifts[currentLift].name;
+
+  if (records.length === 0) {
+    loadRMMsg.textContent = `저장된 ${liftName} 기록이 없어요. 측정 화면에서 먼저 저장해 주세요.`;
+    return;
+  }
+
+  const last = records[records.length - 1];
+
+  oneRMInput.value = last.rm;
+  rmValues[currentLift] = last.rm;
+  loadRMMsg.textContent = `${last.date} 기록 ${last.rm}kg 을 가져왔어요.`;
+
   buildProgram();
 });
 
-document.querySelector("#buildBtn").addEventListener("click", () => {
-  if (buildProgram()) {
-    programStatus.textContent = `${weeksInput.value.trim()}주 계획이 만들어졌습니다. 운동별 중량을 아래에서 확인하세요.`;
-    programStatus.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+/* ---------------------------------------------------------
+   7. 이벤트 연결 및 첫 실행
+   값을 바꾸면 버튼을 누르지 않아도 표가 다시 그려진다.
+   --------------------------------------------------------- */
+buildBtn.addEventListener("click", buildProgram);
+
+oneRMInput.addEventListener("input", () => {
+  loadRMMsg.textContent = "";
+  buildProgram();
 });
-for (const lift of lifts) {
-  document.querySelector(`#rm-${lift.key}`).addEventListener("input", buildProgram);
-}
 weeksInput.addEventListener("input", buildProgram);
 goalSelect.addEventListener("change", buildProgram);
 increaseSelect.addEventListener("change", buildProgram);
 useDeloadBox.addEventListener("change", buildProgram);
-buildProgram();
+
+buildProgram();   // 페이지가 열리면 기본값으로 한 번 만들어 둔다
