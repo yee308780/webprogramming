@@ -278,7 +278,7 @@ tbody tr:hover {
   overflow-x: auto;
 }
 
-/* 디로드 주차 강조 (program.js) */
+/* 쉬어 가는 주 강조 (program.js) */
 tr.deload td {
   color: var(--warn);
 }
