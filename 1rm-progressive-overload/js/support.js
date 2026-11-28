@@ -11,6 +11,9 @@
    big 이 true 인 세 종목을 더한 것이 흔히 말하는 "3대" 이다.
    오버헤드프레스는 3대에 넣지 않지만 입력은 함께 받는다.
    --------------------------------------------------------- */
+/* 한 주에 올리는 비율. 계획 화면과 같은 2.5% 로 고정한다. */
+const WEEKLY_INCREASE = 2.5;
+
 const liftItems = [
   { id: "rmSquat", name: "스쿼트", big: true },
   { id: "rmBench", name: "벤치프레스", big: true },
@@ -27,7 +30,6 @@ const totalValue = document.querySelector("#totalValue");
 const totalMsg = document.querySelector("#totalMsg");
 
 const targetInput = document.querySelector("#targetTotal");
-const goalIncrease = document.querySelector("#goalIncrease");
 const targetError = document.querySelector("#targetError");
 const predictBtn = document.querySelector("#predictBtn");
 const weeksNeeded = document.querySelector("#weeksNeeded");
@@ -187,20 +189,19 @@ function predict() {
     return;
   }
 
-  const rate = Number(goalIncrease.value);
-  const weeks = countWeeksToTarget(currentTotal, target, rate);
+  const weeks = countWeeksToTarget(currentTotal, target, WEEKLY_INCREASE);
 
   if (weeks >= 520) {
     weeksNeeded.textContent = "계산 불가";
     dateNeeded.textContent = "-";
-    predictMsg.textContent = "너무 멀어요. 증량률을 올리거나 목표를 낮춰 보세요.";
+    predictMsg.textContent = "목표가 너무 멀어요. 조금 낮춰 보세요.";
     return;
   }
 
   weeksNeeded.textContent = `약 ${weeks}주`;
   dateNeeded.textContent = dateAfterWeeks(weeks);
   predictMsg.textContent =
-    `지금 ${currentTotal}kg 에서 주당 ${rate}% 씩 올리면 ${target}kg 까지 약 ${weeks}주 걸려요. ` +
+    `지금 ${currentTotal}kg 에서 ${target}kg 까지 약 ${weeks}주 걸려요. ` +
     "실제로는 더디게 오를 수 있으니 여유를 두고 보세요.";
 }
 
@@ -219,10 +220,6 @@ liftItems.forEach((item) => {
 
 targetInput.addEventListener("input", () => {
   targetError.textContent = "";
-  predictMsg.textContent = "";
-});
-
-goalIncrease.addEventListener("change", () => {
   predictMsg.textContent = "";
 });
 

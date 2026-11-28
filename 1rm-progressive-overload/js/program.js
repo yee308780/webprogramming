@@ -37,12 +37,14 @@ const goals = {
 /* 쉬어 가는 주에 강도를 몇 %p 낮출지 */
 const DELOAD_DROP = 15;
 
+/* 한 주에 올리는 비율. 일반적으로 권하는 2.5% 로 고정한다. */
+const WEEKLY_INCREASE = 2.5;
+
 /* ---------------------------------------------------------
    2. 화면 요소 찾아 두기
    --------------------------------------------------------- */
 const oneRMInput = document.querySelector("#oneRM");
 const goalSelect = document.querySelector("#goal");
-const increaseSelect = document.querySelector("#increase");
 const weeksInput = document.querySelector("#weeks");
 const useDeloadBox = document.querySelector("#useDeload");
 const programError = document.querySelector("#programError");
@@ -133,7 +135,6 @@ function buildProgram() {
 
   const startRM = Number(rmText);
   const weeks = Number(weeksText);
-  const increase = Number(increaseSelect.value);
   const useDeload = useDeloadBox.checked;
   const goal = goals[goalSelect.value];
 
@@ -186,7 +187,7 @@ function buildProgram() {
 
     /* 쉬어 가는 주가 아닐 때만 다음 주 증량에 반영한다 */
     if (isDeload === false) {
-      targetRM = targetRM * (1 + increase / 100);
+      targetRM = targetRM * (1 + WEEKLY_INCREASE / 100);
       growthCount = growthCount + 1;
     }
   }
@@ -251,7 +252,6 @@ oneRMInput.addEventListener("input", () => {
 });
 weeksInput.addEventListener("input", rebuild);
 goalSelect.addEventListener("change", rebuild);
-increaseSelect.addEventListener("change", rebuild);
 useDeloadBox.addEventListener("change", rebuild);
 
 buildProgram();   // 페이지가 열리면 기본값으로 한 번 만들어 둔다
