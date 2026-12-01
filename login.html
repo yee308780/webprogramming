@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-body">
+
+  <main class="login-wrap">
+    <section class="login-card">
+
+      <a href="index.html" class="logo login-logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <h1>로그인</h1>
+      <p class="login-desc">내 운동 기록을 서버에 저장하고 어느 기기에서나 이어서 봅니다.</p>
+
+      <div class="field">
+        <label for="loginId">아이디</label>
+        <input type="text" id="loginId" placeholder="test" autocomplete="username">
+      </div>
+
+      <div class="field">
+        <label for="loginPw">비밀번호</label>
+        <input type="password" id="loginPw" placeholder="비밀번호" autocomplete="current-password">
+      </div>
+
+      <span class="error-msg" id="loginError"></span>
+
+      <button class="btn" id="loginBtn">로그인</button>
+
+      <div class="login-hint">
+        <b>처음 오셨나요?</b>
+        <p>아래 계정이 서버에 미리 들어 있습니다. 눌러서 바로 채워 보세요.</p>
+        <div class="hint-row">
+          <button class="btn-mini" id="fillTest">test / test1234</button>
+          <span>내 기록만 보는 일반 사용자</span>
+        </div>
+        <div class="hint-row">
+          <button class="btn-mini" id="fillAdmin">admin / admin1234</button>
+          <span>전체 사용자 기록을 보는 관리자</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

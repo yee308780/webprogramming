@@ -2,10 +2,11 @@
    program.js - 운동별 주차 증량 계획 만들기
    담당 기능 : (1) 운동 선택 탭 전환
                (2) 선택한 운동의 1RM 과 설정으로 주차별 로드맵 생성
-               (3) 측정 화면에 저장해 둔 기록에서 1RM 가져오기
-   사용 강의 : 03 제어문 / 05 DOM / 06 이벤트 / 07 DOM 활용
-               09 객체 / 10 문자열과 배열 / 11 배열과 객체 / 17 웹 API
+               (3) 서버에 저장해 둔 측정 기록에서 1RM 가져오기
    ========================================================= */
+
+/* 로그인하지 않았으면 이 화면을 쓸 수 없다 */
+requireLogin();
 
 /* ---------------------------------------------------------
    1. 데이터 정의 (09 객체 만들기)
@@ -150,6 +151,11 @@ function buildProgram() {
   let growthCount = 0;    // 실제로 증량한 주 수
   let deloadCount = 0;    // 쉬어 가는 주 수
 
+  /* 먼저 주차별 값을 모두 계산해 둔다.
+     표 안에 막대를 깔려면 가장 무거운 주가 얼마인지 알아야 하기 때문이다. */
+  const rows = [];
+  let maxLoad = 0;
+
   for (let week = 1; week <= weeks; week = week + 1) {
     /* 4주마다 쉬어 가는 주로 삼는다 (설정을 켠 경우에만) */
     const isDeload = useDeload === true && week % 4 === 0;
@@ -167,24 +173,21 @@ function buildProgram() {
 
     /* 실제 바벨에 올릴 수 있는 무게로 맞춘다 */
     const load = roundToPlate((targetRM * percent) / 100);
-    const volume = load * sets * goal.reps;
 
-    const tr = createRow([
-      `${week}주차`,
-      `${round1(targetRM)}kg`,
-      `${percent}%`,
-      `${load}kg`,
-      `${sets} × ${goal.reps}`,
-      `${volume}kg`,
-      note
-    ]);
-
-    /* 쉬어 가는 주는 색을 다르게 표시한다 (05 classList) */
-    if (isDeload === true) {
-      tr.classList.add("deload");
+    if (load > maxLoad) {
+      maxLoad = load;
     }
 
-    programBody.appendChild(tr);
+    rows.push({
+      week: week,
+      targetRM: round1(targetRM),
+      percent: percent,
+      load: load,
+      sets: sets,
+      volume: load * sets * goal.reps,
+      note: note,
+      isDeload: isDeload
+    });
 
     /* 쉬어 가는 주가 아닐 때만 다음 주 증량에 반영한다 */
     if (isDeload === false) {
@@ -192,6 +195,35 @@ function buildProgram() {
       growthCount = growthCount + 1;
     }
   }
+
+  /* 계산한 값으로 표를 그린다 */
+  rows.forEach((row) => {
+    const tr = createRow([
+      `${row.week}주차`,
+      `${row.targetRM}kg`,
+      `${row.percent}%`,
+      "",                                  // 훈련 중량 칸은 아래에서 막대와 함께 채운다
+      `${row.sets} × ${goal.reps}`,
+      `${row.volume}kg`,
+      row.note
+    ]);
+
+    /* 훈련 중량 칸에 막대를 깔아 증량 흐름이 한눈에 보이게 한다 */
+    const loadTd = tr.children[3];
+    const width = (row.load / maxLoad) * 100;
+
+    loadTd.className = "bar-cell";
+    loadTd.innerHTML =
+      `<span class="bar" style="width:${round1(width)}%"></span>` +
+      `<span class="bar-text">${row.load}kg</span>`;
+
+    /* 쉬어 가는 주는 색을 다르게 표시한다 */
+    if (row.isDeload === true) {
+      tr.classList.add("deload");
+    }
+
+    programBody.appendChild(tr);
+  });
 
   /* --- 요약 정보 채우기 --- */
   const gain = targetRM - startRM;
@@ -209,9 +241,19 @@ function buildProgram() {
    6. 측정 기록에서 1RM 가져오기 (17 웹 API)
    지금 고른 운동의 가장 최근 기록을 찾아 입력칸에 넣는다.
    --------------------------------------------------------- */
-loadRMBtn.addEventListener("click", () => {
-  const records = getRecordsOf(currentLift);
+loadRMBtn.addEventListener("click", async () => {
   const liftName = lifts[currentLift].name;
+
+  loadRMBtn.disabled = true;
+  const result = await fetchRecords(currentLift);
+  loadRMBtn.disabled = false;
+
+  if (result.ok !== true) {
+    loadRMMsg.textContent = result.message;
+    return;
+  }
+
+  const records = result.records;
 
   if (records.length === 0) {
     loadRMMsg.textContent = `저장된 ${liftName} 기록이 없어요. 측정 화면에서 먼저 저장해 주세요.`;
@@ -223,6 +265,7 @@ loadRMBtn.addEventListener("click", () => {
   oneRMInput.value = last.rm;
   rmValues[currentLift] = last.rm;
   loadRMMsg.textContent = `${last.date} 기록 ${last.rm}kg 을 가져왔어요.`;
+  showToast(`${liftName} 최신 기록 ${last.rm}kg 을 가져왔어요.`, "ok");
 
   buildProgram();
 });

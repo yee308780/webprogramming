@@ -2,10 +2,10 @@
    support.js - 3대 합계와 목표 도달 시점 계산
    담당 기능 : (1) 운동별 1RM 을 입력받아 3대 합계 계산
                (2) 목표 합계까지 몇 주 걸릴지, 그때가 언제인지 계산
-   사용 강의 : 03 제어문(while) / 05 DOM / 06 이벤트
-               08 내장 객체(Date) / 09 객체 / 10 문자열과 배열
-               11 배열과 객체
    ========================================================= */
+
+/* 로그인하지 않았으면 이 화면을 쓸 수 없다 */
+requireLogin();
 
 /* ---------------------------------------------------------
    1. 데이터 정의 (09 객체 만들기, 11 배열과 객체)
@@ -29,6 +29,10 @@ const inputError = document.querySelector("#inputError");
 const totalBtn = document.querySelector("#totalBtn");
 const totalValue = document.querySelector("#totalValue");
 const totalMsg = document.querySelector("#totalMsg");
+
+const progressNow = document.querySelector("#progressNow");
+const progressTarget = document.querySelector("#progressTarget");
+const progressFill = document.querySelector("#progressFill");
 
 const targetInput = document.querySelector("#targetTotal");
 const targetError = document.querySelector("#targetError");
@@ -145,6 +149,36 @@ function dateAfterWeeks(weeks) {
 }
 
 /* ---------------------------------------------------------
+   6-1. 목표까지 얼마나 왔는지 막대로 보여 준다
+   숫자만 보는 것보다 남은 거리가 한눈에 들어온다.
+   --------------------------------------------------------- */
+function drawProgress(now, target) {
+  progressNow.textContent = now;
+  progressTarget.textContent = target;
+
+  let percent = (now / target) * 100;
+
+  if (percent > 100) {
+    percent = 100;
+  }
+
+  progressFill.style.width = `${round1(percent)}%`;
+
+  if (now >= target) {
+    progressFill.classList.add("done");
+  } else {
+    progressFill.classList.remove("done");
+  }
+}
+
+function clearProgress() {
+  progressNow.textContent = "-";
+  progressTarget.textContent = "-";
+  progressFill.style.width = "0%";
+  progressFill.classList.remove("done");
+}
+
+/* ---------------------------------------------------------
    7. 목표 계산 실행
    입력칸을 고치고 합계를 다시 내지 않은 채 누를 수 있으므로,
    목표를 계산하기 전에 합계부터 한 번 구한다.
@@ -159,6 +193,7 @@ function predict() {
     weeksNeeded.textContent = "-";
     dateNeeded.textContent = "-";
     predictMsg.textContent = "먼저 위에 운동별 1RM 을 넣어 주세요.";
+    clearProgress();
     return;
   }
 
@@ -187,6 +222,7 @@ function predict() {
     weeksNeeded.textContent = "이미 달성";
     dateNeeded.textContent = `지금 ${currentTotal}kg`;
     predictMsg.textContent = "축하해요. 목표를 이미 넘었어요. 더 높은 목표를 넣어 보세요.";
+    drawProgress(currentTotal, target);
     return;
   }
 
@@ -196,9 +232,11 @@ function predict() {
     weeksNeeded.textContent = "계산 불가";
     dateNeeded.textContent = "-";
     predictMsg.textContent = "목표가 너무 멀어요. 조금 낮춰 보세요.";
+    clearProgress();
     return;
   }
 
+  drawProgress(currentTotal, target);
   weeksNeeded.textContent = `약 ${weeks}주`;
   dateNeeded.textContent = dateAfterWeeks(weeks);
   predictMsg.textContent =
