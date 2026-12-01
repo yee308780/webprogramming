@@ -10,7 +10,7 @@
    같은 서버에서 화면을 받았으면 주소를 비워 두고(상대 경로),
    GitHub Pages 처럼 서버가 없는 곳에서 열었으면 배포한 서버를 부른다.
    --------------------------------------------------------- */
-const RENDER_URL = "https://progressive-overload.onrender.com";
+const RENDER_URL = "https://progressive-overload-10f5.onrender.com";
 
 function apiBase() {
   if (window.location.hostname.indexOf("github.io") !== -1) {

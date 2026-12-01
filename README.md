@@ -11,7 +11,7 @@
 |---|---|
 | 저장소 | https://github.com/yee308780/webprogramming |
 | GitHub Pages | https://yee308780.github.io/webprogramming/ |
-| 서버 (Render) | 배포 후 기입 |
+| 서버 (Render) | https://progressive-overload-10f5.onrender.com |
 
 GitHub Pages 는 정적 파일만 내보내므로 화면을 담당하고, 로그인과 기록 저장은
 Render 에 올린 Node.js 서버가 처리합니다. Pages 에서 연 화면은 `js/api.js` 의
