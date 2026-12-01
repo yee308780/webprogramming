@@ -70,7 +70,14 @@ function findUser(id) {
    3. 로그인 토큰
    서버만 아는 비밀값으로 서명해, 토큰을 고쳐 보내면 걸러진다.
    --------------------------------------------------------- */
-const SECRET = process.env.SECRET || "progressive-overload-dev-secret";
+/* 비밀값은 저장소에 적어 두지 않는다.
+   배포할 때 환경 변수 SECRET 을 넣고, 없으면 서버가 켜질 때마다 새로 만든다.
+   새로 만든 경우에는 서버를 다시 켤 때 기존 토큰이 풀리므로 다시 로그인해야 한다. */
+const SECRET = process.env.SECRET || crypto.randomBytes(32).toString("hex");
+
+if (process.env.SECRET === undefined) {
+  console.log("환경 변수 SECRET 이 없어 임시 비밀값을 만들었습니다.");
+}
 
 function makeToken(userId) {
   const sign = crypto
