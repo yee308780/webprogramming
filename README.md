@@ -14,7 +14,32 @@
 | 서버 (Render) | 배포 후 기입 |
 
 GitHub Pages 는 정적 파일만 내보내므로 화면을 담당하고, 로그인과 기록 저장은
-Render 에 올린 Node.js 서버가 처리합니다.
+Render 에 올린 Node.js 서버가 처리합니다. Pages 에서 연 화면은 `js/api.js` 의
+`RENDER_URL` 로 서버를 찾습니다.
+
+## 배포
+
+**GitHub Pages** — Settings → Pages → Source: Branch `main`, `/ (root)`
+
+**Render** — New + → Web Service → 이 저장소 연결
+
+| 항목 | 값 |
+|---|---|
+| Language | Node |
+| Branch | main |
+| Build Command | `npm install` |
+| Start Command | `node server.js` |
+| Instance Type | Free |
+
+Advanced → Add Environment Variable 에서 `SECRET` 에 아무도 모르는 긴 문자열을
+넣습니다. 넣지 않으면 서버가 켜질 때마다 임시 비밀값을 만들어 쓰므로, 서버가
+다시 켜지면 로그인이 풀립니다.
+
+배포한 주소를 받으면 `js/api.js` 의 `RENDER_URL` 을 그 주소로 바꿉니다.
+
+무료 플랜은 15분 동안 요청이 없으면 서버가 잠들고, 다시 깨어날 때 저장 공간이
+초기화됩니다. 그래서 새로 저장한 기록은 사라지고 `data/` 의 기본 데이터로
+돌아갑니다.
 
 ## 기본 계정
 
