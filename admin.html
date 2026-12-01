@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="메뉴 열기">☰</button>
+      <ul class="menu" id="menu">
+        <li><a href="index.html">홈</a></li>
+        <li><a href="main.html">측정</a></li>
+        <li><a href="program.html">계획</a></li>
+        <li><a href="support.html">보조</a></li>
+        <li id="adminMenuItem" style="display:none"><a href="admin.html">관리</a></li>
+      </ul>
+      <div class="user-box" id="userBox"></div>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-title">관리</h1>
+    <p class="page-desc">
+      서버에 저장된 전체 사용자와 운동 기록을 봅니다. 관리자 계정으로 로그인했을 때만 열립니다.
+    </p>
+
+    <!-- ===== 요약 ===== -->
+    <div class="grid-2">
+      <section class="card card-center">
+        <h2>가입한 사용자</h2>
+        <div>
+          <span class="result-big" id="userCount">-</span>
+          <span class="result-unit">명</span>
+        </div>
+      </section>
+
+      <section class="card card-center">
+        <h2>저장된 기록</h2>
+        <div>
+          <span class="result-big" id="recordCount">-</span>
+          <span class="result-unit">건</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== 사용자별 요약 (admin.js 가 행을 만든다) ===== -->
+    <section class="card">
+      <h2>사용자별 기록 현황</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>아이디</th>
+              <th>이름</th>
+              <th>역할</th>
+              <th>기록 수</th>
+              <th>마지막 기록일</th>
+            </tr>
+          </thead>
+          <tbody id="userBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== 전체 기록 ===== -->
+    <section class="card">
+      <h2>전체 운동 기록</h2>
+
+      <div class="tabs" id="tabs">
+        <button class="tab active" id="tab-all">전체</button>
+        <button class="tab" id="tab-squat">스쿼트</button>
+        <button class="tab" id="tab-bench">벤치프레스</button>
+        <button class="tab" id="tab-deadlift">데드리프트</button>
+        <button class="tab" id="tab-ohp">오버헤드프레스</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>사용자</th>
+              <th>종목</th>
+              <th>무게</th>
+              <th>횟수</th>
+              <th>추정 1RM</th>
+            </tr>
+          </thead>
+          <tbody id="allBody"></tbody>
+        </table>
+      </div>
+      <div id="allEmpty"></div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

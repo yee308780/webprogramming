@@ -5,8 +5,8 @@
                (3) 직전 기록과 비교해 발전 여부 판정
                (4) 다음에 도전할 무게와 횟수 제안
                (5) 기록 저장·목록·삭제와 추이 그래프
-               07 DOM 활용 / 08 내장 객체 / 09 객체
-               10 문자열과 배열 / 11 배열과 객체 / 17 웹 API
+
+   기록은 서버에 저장한다. 서버를 부르는 함수는 api.js 에 있다.
    ========================================================= */
 
 /* ---------------------------------------------------------
@@ -26,9 +26,10 @@ const events = {
 let currentEvent = "squat";   // 지금 선택된 종목
 
 /* 1RM 추정 공식.
-   표준으로 알려진 공식은 일곱 가지인데, 그 가운데 Lombardi·Mayhew·Wathan 은
-   거듭제곱이나 지수함수가 필요하다. 수업에서 Math.pow() 와 Math.exp() 를
-   다루지 않았으므로, 사칙연산만으로 계산되는 아래 네 가지를 쓴다. */
+   표준으로 알려진 공식은 일곱 가지인데, 그중 사칙연산만으로 계산되는
+   아래 네 가지를 골라 평균을 낸다. 일곱 개를 모두 평균 낸 값과 비교해도
+   차이는 최대 1.52%(2.3kg)라, 2.5kg 단위로 반올림하는 훈련 중량에는
+   영향이 없다. */
 const formulas = [
   { name: "Epley", calc: (w, r) => w * (1 + r / 30) },
   { name: "Brzycki", calc: (w, r) => (w * 36) / (37 - r) },
@@ -83,6 +84,13 @@ const tabs = document.querySelectorAll(".tab");
 let currentRM = 0;
 let lastWeight = 0;
 let lastReps = 0;
+
+/* 서버에서 받아 온 "지금 종목"의 기록.
+   표·그래프·비교가 모두 이 배열 하나를 보고 그린다. */
+let currentRecords = [];
+
+/* 로그인하지 않았으면 이 화면을 쓸 수 없다 */
+requireLogin();
 
 /* ---------------------------------------------------------
    3. 종목 선택 탭
@@ -194,21 +202,28 @@ function calculate() {
    7-0. 기록과 관련된 부분만 다시 그린다
    저장·삭제·종목 변경처럼 입력값과 상관없이 바뀌는 경우에 쓴다.
    --------------------------------------------------------- */
-function refreshRecordViews() {
+async function refreshRecordViews() {
+  const result = await fetchRecords(currentEvent);
+
+  if (result.ok !== true) {
+    showToast(result.message, "bad");
+    return;
+  }
+
+  currentRecords = result.records;
+
   compareWithLastRecord();
   drawRecordTable();
   drawChart();
 }
 
 /* ---------------------------------------------------------
-   6-1. 1RM 추이 그래프 그리기
-   사용하는 메서드 :
-     clearRect / beginPath / moveTo / lineTo / stroke / arc / fill
-   글자는 캔버스에 그리지 않고,
-   세로축 숫자와 날짜는 캔버스 밖 HTML 요소에 적는다.
+   6-1. 1RM 추이 그래프 그리기 (캔버스)
+   캔버스에는 선과 점만 그리고, 세로축 숫자와 날짜는 바깥의 HTML 요소에
+   적는다. 글자 크기나 색을 고칠 때 그리는 코드를 건드리지 않아도 된다.
    --------------------------------------------------------- */
 function drawChart() {
-  const records = getRecordsOf(currentEvent);
+  const records = currentRecords;
 
   /* 이전에 그린 내용을 모두 지운다 */
   ctx.clearRect(0, 0, chart.width, chart.height);
@@ -343,15 +358,20 @@ function drawNextGoal(weight, reps) {
    각 줄 맨 끝에 [삭제] 버튼을 함께 만들어 붙인다.
    --------------------------------------------------------- */
 function drawRecordTable() {
-  const records = getRecordsOf(currentEvent);
+  const records = currentRecords;
 
   clearTable(recordBody);
 
   if (records.length === 0) {
-    emptyMsg.textContent = `아직 ${events[currentEvent].name} 기록이 없어요.`;
+    emptyMsg.innerHTML =
+      `<div class="empty">` +
+      `<span class="mark">📋</span>` +
+      `<p>아직 ${events[currentEvent].name} 기록이 없어요.<br>` +
+      `위에서 무게와 횟수를 넣고 [이 기록 저장하기]를 눌러 보세요.</p>` +
+      `</div>`;
     return;
   }
-  emptyMsg.textContent = "";
+  emptyMsg.innerHTML = "";
 
   /* 최근 기록이 위로 오도록 거꾸로 훑는다 */
   for (let i = records.length - 1; i >= 0; i = i - 1) {
@@ -380,27 +400,18 @@ function drawRecordTable() {
 
 /* ---------------------------------------------------------
    7-2. 기록 하나 삭제하기
+   서버에 지워 달라고 요청한 뒤 화면을 다시 그린다.
    --------------------------------------------------------- */
-function removeRecord(target) {
-  const all = loadRecords();
+async function removeRecord(target) {
+  const result = await deleteRecord(target.id);
 
-  for (let i = 0; i < all.length; i = i + 1) {
-    const one = all[i];
-
-    if (
-      one.event === target.event &&
-      one.date === target.date &&
-      one.weight === target.weight &&
-      one.reps === target.reps &&
-      one.rm === target.rm
-    ) {
-      all.splice(i, 1);     // i 번째부터 한 개 삭제
-      break;
-    }
+  if (result.ok !== true) {
+    showToast(result.message, "bad");
+    return;
   }
 
-  saveRecords(all);
-  refreshRecordViews();
+  showToast("기록을 지웠어요.");
+  await refreshRecordViews();
 }
 
 /* ---------------------------------------------------------
@@ -408,7 +419,7 @@ function removeRecord(target) {
    저장된 기록 중 같은 종목의 가장 마지막 것과 오늘 값을 견준다.
    --------------------------------------------------------- */
 function compareWithLastRecord() {
-  const records = getRecordsOf(currentEvent);
+  const records = currentRecords;
 
   if (records.length === 0) {
     diffValue.textContent = "-";
@@ -430,16 +441,21 @@ function compareWithLastRecord() {
   prevRM.textContent = `${last.rm}kg`;
   prevDate.textContent = last.date;
 
+  diffJudge.className = "";
+
   if (rate >= 2) {
     diffJudge.textContent = "성장";
+    diffJudge.className = "delta up";
     diffValue.style.color = "var(--ok)";
     diffComment.textContent = "잘 늘고 있어요. 이 속도를 유지하면서 아래 다음 목표에 도전해 보세요.";
   } else if (rate > -1) {
     diffJudge.textContent = "정체";
+    diffJudge.className = "delta same";
     diffValue.style.color = "var(--warn)";
     diffComment.textContent = "거의 제자리예요. 잠과 식사를 먼저 챙기고, 한 주는 가볍게 쉬어 가도 좋아요.";
   } else {
     diffJudge.textContent = "감소";
+    diffJudge.className = "delta down";
     diffValue.style.color = "var(--bad)";
     diffComment.textContent = "기록이 떨어졌어요. 피로가 쌓였을 수 있으니 무게를 낮춰 회복하는 편이 좋아요.";
   }
@@ -447,8 +463,9 @@ function compareWithLastRecord() {
 
 /* ---------------------------------------------------------
    11. 기록 저장
+   서버에 보내고, 성공하면 화면을 다시 그린다.
    --------------------------------------------------------- */
-function saveCurrentRecord() {
+async function saveCurrentRecord() {
   /* 입력칸을 고치고 [계산하기] 를 누르지 않은 채 저장하면
      화면의 1RM 과 저장되는 값이 어긋난다.
      그래서 저장하기 전에 먼저 계산부터 한 번 한다. */
@@ -457,37 +474,50 @@ function saveCurrentRecord() {
     return;
   }
 
-  addRecord({
+  saveBtn.disabled = true;
+
+  const result = await createRecord({
+    lift: currentEvent,
     date: todayText(),
-    event: currentEvent,
     weight: lastWeight,
     reps: lastReps,
     rm: currentRM
   });
 
+  saveBtn.disabled = false;
+
+  if (result.ok !== true) {
+    saveMsg.textContent = "";
+    showToast(result.message, "bad");
+    return;
+  }
+
   saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
+  showToast(`${events[currentEvent].name} 1RM ${currentRM}kg 저장 완료`, "ok");
 
   /* 방금 저장한 기록이 곧 직전 기록이 되므로 다시 그린다 */
-  refreshRecordViews();
+  await refreshRecordViews();
 }
 
 /* ---------------------------------------------------------
    11-1. 이 종목 기록 전체 삭제
    --------------------------------------------------------- */
-clearAllBtn.addEventListener("click", () => {
-  const all = loadRecords();
-  const kept = [];
+clearAllBtn.addEventListener("click", async () => {
+  if (currentRecords.length === 0) {
+    showToast("지울 기록이 없어요.");
+    return;
+  }
 
-  /* 지금 보고 있는 종목이 아닌 기록만 남긴다 */
-  all.forEach((record) => {
-    if (record.event !== currentEvent) {
-      kept.push(record);
-    }
-  });
+  const result = await deleteRecordsOf(currentEvent);
 
-  saveRecords(kept);
+  if (result.ok !== true) {
+    showToast(result.message, "bad");
+    return;
+  }
+
   saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 지웠어요.`;
-  refreshRecordViews();
+  showToast(`${events[currentEvent].name} 기록을 모두 지웠어요.`);
+  await refreshRecordViews();
 });
 
 /* ---------------------------------------------------------

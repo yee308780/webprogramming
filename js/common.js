@@ -2,9 +2,10 @@
    common.js - 모든 페이지가 함께 쓰는 스크립트
    담당 기능 : (1) 모바일 메뉴 열고 닫기
                (2) 현재 페이지 메뉴 항목 강조
-               (3) 기록 저장소(localStorage) 읽기·쓰기
+               (3) 헤더에 로그인한 사람 표시하기
                (4) 여러 페이지가 함께 쓰는 도우미 함수
-               10 문자열과 배열 / 17 웹 API
+
+   운동 기록은 서버에 저장한다. 서버를 부르는 부분은 api.js 에 있다.
    ========================================================= */
 
 /* ---------------------------------------------------------
@@ -50,45 +51,59 @@ menuLinks.forEach((link) => {
 });
 
 /* ---------------------------------------------------------
-   3. 기록 저장소
-   운동 기록을 브라우저의 localStorage 에 JSON 형태로 보관한다.
-   기록 하나는 다음과 같은 객체이다. (09, 11)
-     { date: "2026-11-11", event: "squat", weight: 80, reps: 5, rm: 91.1 }
+   3. 헤더에 로그인한 사람 표시하기
+   메뉴 오른쪽에 이름과 역할을 보여 주고 로그아웃 버튼을 단다.
+   기록 하나는 서버에서 이런 객체로 온다.
+     { id: 1, userId: "test", lift: "squat",
+       date: "2026-11-10", weight: 80, reps: 5, rm: 91.1 }
    --------------------------------------------------------- */
-const STORAGE_KEY = "overload-records";
+function drawUserBox() {
+  const box = document.querySelector("#userBox");
 
-/* 저장된 기록을 배열로 읽어 온다. 아무것도 없으면 빈 배열. */
-function loadRecords() {
-  if (localStorage.getItem(STORAGE_KEY) === null) {
-    return [];
+  if (box === null) {
+    return;
   }
-  return JSON.parse(localStorage.getItem(STORAGE_KEY));
-}
 
-/* 기록 배열을 통째로 저장한다. */
-function saveRecords(records) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-}
+  const user = getUser();
 
-/* 기록 하나를 맨 뒤에 추가한다. */
-function addRecord(record) {
-  const records = loadRecords();
-  records.push(record);
-  saveRecords(records);
-}
+  if (user === null) {
+    box.innerHTML = `<a class="btn-mini" href="login.html">로그인</a>`;
+    return;
+  }
 
-/* 특정 종목의 기록만 골라 낸다. */
-function getRecordsOf(eventName) {
-  const records = loadRecords();
-  const picked = [];
+  const roleText = user.role === "admin" ? "관리자" : "사용자";
+  const roleClass = user.role === "admin" ? "role admin" : "role";
 
-  records.forEach((record) => {
-    if (record.event === eventName) {
-      picked.push(record);
-    }
+  box.innerHTML =
+    `<span class="user-chip">` +
+    `<span class="name">${user.name}</span>` +
+    `<span class="${roleClass}">${roleText}</span>` +
+    `</span>` +
+    `<button class="btn-mini" id="logoutBtn">로그아웃</button>`;
+
+  document.querySelector("#logoutBtn").addEventListener("click", () => {
+    clearLogin();
+    goLogin();
   });
-  return picked;
 }
+
+drawUserBox();
+
+/* 관리자에게만 보이는 메뉴 항목을 켠다 */
+function showAdminMenu() {
+  const item = document.querySelector("#adminMenuItem");
+  const user = getUser();
+
+  if (item === null || user === null) {
+    return;
+  }
+
+  if (user.role === "admin") {
+    item.style.display = "block";
+  }
+}
+
+showAdminMenu();
 
 /* ---------------------------------------------------------
    4. 오늘 날짜를 "2026-11-11" 모양의 문자열로 만든다

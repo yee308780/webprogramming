@@ -1,0 +1,136 @@
+/* =========================================================
+   api.js - 서버와 주고받는 부분을 한곳에 모은다
+   담당 기능 : (1) 서버 주소 정하기
+               (2) 로그인 상태(토큰·사용자) 보관
+               (3) fetch 로 서버 부르기
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. 서버 주소
+   같은 서버에서 화면을 받았으면 주소를 비워 두고(상대 경로),
+   GitHub Pages 처럼 서버가 없는 곳에서 열었으면 배포한 서버를 부른다.
+   --------------------------------------------------------- */
+const RENDER_URL = "https://progressive-overload.onrender.com";
+
+function apiBase() {
+  if (window.location.hostname.indexOf("github.io") !== -1) {
+    return RENDER_URL;
+  }
+  return "";
+}
+
+/* ---------------------------------------------------------
+   2. 로그인 상태 보관
+   --------------------------------------------------------- */
+const TOKEN_KEY = "overload-token";
+const USER_KEY = "overload-user";
+
+function saveLogin(token, user) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+function clearLogin() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function getUser() {
+  const text = localStorage.getItem(USER_KEY);
+
+  if (text === null) {
+    return null;
+  }
+  return JSON.parse(text);
+}
+
+function isLoggedIn() {
+  return getToken() !== null;
+}
+
+/* ---------------------------------------------------------
+   3. 서버 부르기
+   성공하면 서버가 보낸 객체를, 실패하면 ok:false 를 돌려준다.
+   --------------------------------------------------------- */
+async function callApi(method, path, body) {
+  const options = {
+    method: method,
+    headers: { "Content-Type": "application/json" }
+  };
+
+  const token = getToken();
+  if (token !== null) {
+    options.headers.Authorization = `Bearer ${token}`;
+  }
+
+  if (body !== undefined) {
+    options.body = JSON.stringify(body);
+  }
+
+  try {
+    const response = await fetch(apiBase() + path, options);
+    const json = await response.json();
+
+    /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다 */
+    if (response.status === 401) {
+      clearLogin();
+      goLogin();
+      return { ok: false, message: "다시 로그인해 주세요." };
+    }
+
+    return json;
+  } catch (error) {
+    return { ok: false, message: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+  }
+}
+
+/* ---------------------------------------------------------
+   4. 화면에서 쓰는 함수들
+   --------------------------------------------------------- */
+function loginRequest(id, pw) {
+  return callApi("POST", "/api/login", { id: id, pw: pw });
+}
+
+function fetchRecords(lift) {
+  if (lift === undefined) {
+    return callApi("GET", "/api/records");
+  }
+  return callApi("GET", `/api/records?lift=${lift}`);
+}
+
+function createRecord(record) {
+  return callApi("POST", "/api/records", record);
+}
+
+function deleteRecord(id) {
+  return callApi("DELETE", `/api/records/${id}`);
+}
+
+function deleteRecordsOf(lift) {
+  return callApi("DELETE", `/api/records?lift=${lift}`);
+}
+
+function fetchAdminRecords() {
+  return callApi("GET", "/api/admin/records");
+}
+
+/* ---------------------------------------------------------
+   5. 로그인 화면으로 보내기
+   하위 폴더 없이 모두 같은 위치에 있으므로 파일명만 쓴다.
+   --------------------------------------------------------- */
+function goLogin() {
+  window.location.href = "login.html";
+}
+
+/* 로그인이 필요한 화면 맨 위에서 부른다. */
+function requireLogin() {
+  if (isLoggedIn() === false) {
+    goLogin();
+    return false;
+  }
+  return true;
+}

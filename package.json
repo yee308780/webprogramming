@@ -1,0 +1,12 @@
+{
+  "name": "progressive-overload",
+  "version": "1.0.0",
+  "description": "점진적 과부하 가이드 - 1RM 측정과 주차별 훈련 계획",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}

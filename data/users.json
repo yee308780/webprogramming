@@ -1,0 +1,16 @@
+[
+  {
+    "id": "test",
+    "name": "테스트 사용자",
+    "role": "user",
+    "salt": "7200e791be0262c49e02f535",
+    "hash": "5bd3278c76a0d9daa602eb05baf71ba2e2ae9212262675d6504ab6a3df47defa"
+  },
+  {
+    "id": "admin",
+    "name": "관리자",
+    "role": "admin",
+    "salt": "b8c5d08a56a0cafd7998bccc",
+    "hash": "9c97c496d2023b884729c11658429de22748b061522743ce5947622bc4105658"
+  }
+]

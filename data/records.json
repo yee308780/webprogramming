@@ -1,0 +1,119 @@
+[
+  {
+    "id": 1,
+    "userId": "test",
+    "lift": "squat",
+    "date": "2026-11-10",
+    "weight": 80,
+    "reps": 5,
+    "rm": 91.1
+  },
+  {
+    "id": 2,
+    "userId": "test",
+    "lift": "squat",
+    "date": "2026-11-17",
+    "weight": 82.5,
+    "reps": 5,
+    "rm": 93.9
+  },
+  {
+    "id": 3,
+    "userId": "test",
+    "lift": "squat",
+    "date": "2026-11-24",
+    "weight": 85,
+    "reps": 5,
+    "rm": 96.8
+  },
+  {
+    "id": 4,
+    "userId": "test",
+    "lift": "squat",
+    "date": "2026-12-01",
+    "weight": 87.5,
+    "reps": 5,
+    "rm": 99.6
+  },
+  {
+    "id": 5,
+    "userId": "test",
+    "lift": "bench",
+    "date": "2026-11-11",
+    "weight": 60,
+    "reps": 8,
+    "rm": 74.4
+  },
+  {
+    "id": 6,
+    "userId": "test",
+    "lift": "bench",
+    "date": "2026-11-18",
+    "weight": 62.5,
+    "reps": 8,
+    "rm": 77.5
+  },
+  {
+    "id": 7,
+    "userId": "test",
+    "lift": "bench",
+    "date": "2026-11-25",
+    "weight": 62.5,
+    "reps": 10,
+    "rm": 82.1
+  },
+  {
+    "id": 8,
+    "userId": "test",
+    "lift": "deadlift",
+    "date": "2026-11-12",
+    "weight": 100,
+    "reps": 5,
+    "rm": 113.8
+  },
+  {
+    "id": 9,
+    "userId": "test",
+    "lift": "deadlift",
+    "date": "2026-11-26",
+    "weight": 105,
+    "reps": 5,
+    "rm": 119.5
+  },
+  {
+    "id": 10,
+    "userId": "test",
+    "lift": "ohp",
+    "date": "2026-11-13",
+    "weight": 40,
+    "reps": 8,
+    "rm": 49.6
+  },
+  {
+    "id": 11,
+    "userId": "admin",
+    "lift": "squat",
+    "date": "2026-11-20",
+    "weight": 120,
+    "reps": 3,
+    "rm": 129.2
+  },
+  {
+    "id": 12,
+    "userId": "admin",
+    "lift": "bench",
+    "date": "2026-11-20",
+    "weight": 85,
+    "reps": 5,
+    "rm": 96.8
+  },
+  {
+    "id": 13,
+    "userId": "admin",
+    "lift": "deadlift",
+    "date": "2026-11-21",
+    "weight": 150,
+    "reps": 3,
+    "rm": 161.5
+  }
+]

@@ -174,6 +174,7 @@ main {
 input[type="number"],
 input[type="text"],
 input[type="email"],
+input[type="password"],
 select,
 textarea {
   width: 100%;
@@ -535,7 +536,291 @@ tr.deload td {
   margin-top: 10px;
 }
 
-/* ---------- 9. 반응형 ---------- */
+/* =========================================================
+   9. 로그인 화면
+   ========================================================= */
+.login-body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(255, 107, 53, 0.16), transparent 60%),
+    radial-gradient(700px 500px at 110% 110%, rgba(61, 220, 132, 0.10), transparent 60%),
+    var(--bg);
+}
+
+.login-wrap {
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 34px 30px 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.login-logo {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.login-card h1 {
+  font-size: 27px;
+  letter-spacing: -0.6px;
+}
+
+.login-desc {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px 0 22px;
+}
+
+.login-card .btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.login-hint {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.login-hint b {
+  font-size: 14px;
+}
+
+.login-hint > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 6px 0 14px;
+}
+
+.hint-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.hint-row span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* =========================================================
+   10. 알림 (toast.js)
+   ========================================================= */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translate(-50%, 18px);
+  z-index: 300;
+  padding: 13px 22px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14.5px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast.ok {
+  border-color: var(--ok);
+}
+
+.toast.bad {
+  border-color: var(--bad);
+}
+
+/* =========================================================
+   11. 헤더의 로그인 정보
+   ========================================================= */
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.user-chip .role {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+}
+
+.user-chip .role.admin {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* =========================================================
+   12. 진행률 막대
+   ========================================================= */
+.progress {
+  margin-top: 16px;
+}
+
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.progress-top b {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.progress-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #ffa26b);
+  transition: width 0.7s ease;
+}
+
+.progress-fill.done {
+  background: linear-gradient(90deg, var(--ok), #8ef0b6);
+}
+
+/* 표 안에 깔리는 중량 막대 */
+.bar-cell {
+  position: relative;
+  min-width: 96px;
+}
+
+.bar-cell .bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(255, 107, 53, 0.22);
+}
+
+.bar-cell .bar-text {
+  position: relative;
+  padding-left: 8px;
+}
+
+tr.deload .bar-cell .bar {
+  background: rgba(255, 201, 60, 0.22);
+}
+
+/* =========================================================
+   13. 변화 표시 (성장 / 정체 / 감소)
+   ========================================================= */
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.delta.up {
+  background: rgba(61, 220, 132, 0.14);
+  color: var(--ok);
+}
+
+.delta.same {
+  background: rgba(255, 201, 60, 0.14);
+  color: var(--warn);
+}
+
+.delta.down {
+  background: rgba(255, 93, 93, 0.14);
+  color: var(--bad);
+}
+
+/* =========================================================
+   14. 기록이 없을 때
+   ========================================================= */
+.empty {
+  text-align: center;
+  padding: 34px 20px;
+  color: var(--muted);
+}
+
+.empty .mark {
+  font-size: 34px;
+  display: block;
+  margin-bottom: 10px;
+  opacity: 0.75;
+}
+
+.empty p {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+/* =========================================================
+   15. 부드러운 전환
+   ========================================================= */
+.card,
+.tab,
+.btn,
+.btn-mini,
+.menu a {
+  transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+}
+
+.card:hover {
+  border-color: #3a4656;
+}
+
+.btn:active,
+.btn-mini:active,
+.tab:active {
+  transform: translateY(1px);
+}
+
+/* ---------- 16. 반응형 ---------- */
 @media (max-width: 760px) {
   .menu-toggle {
     display: block;
@@ -574,6 +859,15 @@ tr.deload td {
 
   .result-big {
     font-size: 36px;
+  }
+
+  /* 좁은 화면에서는 로그인 정보를 메뉴 버튼 왼쪽에 둔다 */
+  .user-chip .name {
+    display: none;
+  }
+
+  .login-card {
+    padding: 28px 22px 22px;
   }
 }
 

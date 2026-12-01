@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>계획 | 점진적 과부하 가이드</title>
+  <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,7 +19,9 @@
         <li><a href="main.html">측정</a></li>
         <li><a href="program.html">계획</a></li>
         <li><a href="support.html">보조</a></li>
+        <li id="adminMenuItem" style="display:none"><a href="admin.html">관리</a></li>
       </ul>
+      <div class="user-box" id="userBox"></div>
     </div>
   </header>
 
@@ -123,6 +127,10 @@
 
   </main>
 
+  <div class="toast" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/toast.js"></script>
   <script src="js/common.js"></script>
   <script src="js/program.js"></script>
 </body>
