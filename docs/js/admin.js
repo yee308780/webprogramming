@@ -64,6 +64,15 @@ function drawAllTable() {
     }
   });
 
+  /* 서버는 저장한 순서대로 주므로 날짜순이 아니다.
+     최근 기록이 위로 오도록 날짜 기준으로 정렬한다. */
+  picked.sort((a, b) => {
+    if (a.date === b.date) {
+      return b.id - a.id;
+    }
+    return a.date < b.date ? 1 : -1;
+  });
+
   if (picked.length === 0) {
     allEmpty.innerHTML =
       `<div class="empty">` +
@@ -75,8 +84,8 @@ function drawAllTable() {
 
   allEmpty.innerHTML = "";
 
-  /* 최근 기록이 위로 오도록 거꾸로 훑는다 */
-  for (let i = picked.length - 1; i >= 0; i = i - 1) {
+  /* 위에서 최근 순으로 정렬해 두었으므로 앞에서부터 그린다 */
+  for (let i = 0; i < picked.length; i = i + 1) {
     const record = picked[i];
 
     const tr = createRow([

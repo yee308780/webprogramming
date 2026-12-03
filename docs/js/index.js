@@ -47,6 +47,10 @@ function nextSlide() {
    3. 자동 넘김 시작과 정지 (08 setInterval / clearInterval)
    --------------------------------------------------------- */
 function startAutoPlay() {
+  /* 이미 돌고 있는 타이머를 먼저 끈다.
+     점을 누르면 타이머가 하나 켜지고, 마우스를 치울 때 또 하나가 켜진다.
+     끄지 않으면 타이머가 쌓여 배너가 점점 빨리 넘어간다. */
+  clearInterval(timer);
   timer = setInterval(nextSlide, 3000);   // 3000밀리초 = 3초
 }
 

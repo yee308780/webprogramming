@@ -248,7 +248,9 @@ function predict() {
    8. 이벤트 연결 및 첫 실행
    입력하는 동안에는 결과를 바꾸지 않고 안내 문구만 지운다.
    --------------------------------------------------------- */
-totalBtn.addEventListener("click", calcTotal);
+/* 합계만 다시 내면 아래 진행률 막대가 옛 합계로 남아,
+   한 화면에 서로 다른 숫자가 둘 뜬다. 그래서 예측까지 함께 돌린다. */
+totalBtn.addEventListener("click", predict);
 predictBtn.addEventListener("click", predict);
 
 liftItems.forEach((item) => {

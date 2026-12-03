@@ -89,6 +89,15 @@ let lastReps = 0;
    표·그래프·비교가 모두 이 배열 하나를 보고 그린다. */
 let currentRecords = [];
 
+/* 비교 기준이 되는 직전 기록.
+   저장한 뒤에는 방금 넣은 기록이 목록 끝에 오므로, 그것과 비교하면
+   차이가 항상 0 이 된다. 그래서 저장 전의 마지막 기록을 따로 들고 있는다. */
+let compareTarget = null;
+
+/* [계산하기] 를 한 번이라도 눌렀는지.
+   누르기 전에는 비교할 "지금 값" 이 없으므로 판정을 띄우지 않는다. */
+let hasCalculated = false;
+
 /* 로그인하지 않았으면 이 화면을 쓸 수 없다 */
 requireLogin();
 
@@ -96,6 +105,10 @@ requireLogin();
    3. 종목 선택 탭 (06 이벤트)
    버튼의 id 가 "tab-squat" 모양이므로 "-" 로 잘라 종목을 얻는다. (10)
    --------------------------------------------------------- */
+/* 종목을 바꾸면 응답이 엇갈려 다른 종목의 기록이 그려질 수 있다.
+   요청마다 번호를 매겨, 가장 마지막 요청의 응답만 화면에 반영한다. */
+let requestSeq = 0;
+
 tabs.forEach((tab) => {
   tab.addEventListener("click", (e) => {
     tabs.forEach((other) => other.classList.remove("active"));
@@ -103,9 +116,13 @@ tabs.forEach((tab) => {
 
     currentEvent = e.target.id.split("-")[1];
     saveMsg.textContent = "";
+    rmValue.textContent = "-";
 
-    /* 1RM 값 자체는 종목과 무관하므로 다시 계산하지 않는다.
-       종목에 따라 달라지는 부분만 새로 그린다. */
+    /* 방금 계산한 1RM 은 앞 종목의 값이다.
+       그대로 두면 벤치프레스를 한 적도 없는데 늘었다고 나오므로 지운다. */
+    currentRM = 0;
+    hasCalculated = false;
+
     drawNextGoal(lastWeight, lastReps);
     refreshRecordViews();
   });
@@ -189,12 +206,16 @@ function calculate() {
   lastReps = Number(repsText);
 
   currentRM = round1(estimateRM(lastWeight, lastReps));
+  hasCalculated = true;
 
   /* --- 큰 숫자로 결과 표시 --- */
   rmValue.textContent = currentRM;
 
   drawNextGoal(lastWeight, lastReps);
-  refreshRecordViews();
+
+  /* 기록 목록은 이미 받아 두었으므로 판정만 다시 그린다.
+     여기서 서버를 다시 부르면 저장 요청과 응답 순서가 엉킨다. */
+  compareWithLastRecord();
   return true;
 }
 
@@ -202,8 +223,19 @@ function calculate() {
    7-0. 기록과 관련된 부분만 다시 그린다
    저장·삭제·종목 변경처럼 입력값과 상관없이 바뀌는 경우에 쓴다.
    --------------------------------------------------------- */
-async function refreshRecordViews() {
-  const result = await fetchRecords(currentEvent);
+/* keepTarget 이 true 면 비교 기준을 그대로 둔다.
+   방금 저장한 기록이 비교 기준이 되어 버리는 것을 막기 위해서다. */
+async function refreshRecordViews(keepTarget) {
+  requestSeq = requestSeq + 1;
+  const mySeq = requestSeq;
+  const askedEvent = currentEvent;
+
+  const result = await fetchRecords(askedEvent);
+
+  /* 그 사이 종목을 바꿨거나 더 나중 요청이 있었으면 이 응답은 버린다 */
+  if (mySeq !== requestSeq || askedEvent !== currentEvent) {
+    return;
+  }
 
   if (result.ok !== true) {
     showToast(result.message, "bad");
@@ -211,6 +243,14 @@ async function refreshRecordViews() {
   }
 
   currentRecords = result.records;
+
+  if (keepTarget !== true) {
+    if (currentRecords.length === 0) {
+      compareTarget = null;
+    } else {
+      compareTarget = currentRecords[currentRecords.length - 1];
+    }
+  }
 
   compareWithLastRecord();
   drawRecordTable();
@@ -390,7 +430,13 @@ function drawRecordTable() {
 
     delBtn.className = "btn-mini";
     delBtn.textContent = "삭제";
-    delBtn.addEventListener("click", () => removeRecord(record));
+
+    /* 연타하면 같은 기록에 삭제 요청이 두 번 가서,
+       두 번째가 "기록을 찾지 못했습니다" 오류로 돌아온다. */
+    delBtn.addEventListener("click", () => {
+      delBtn.disabled = true;
+      removeRecord(record);
+    });
 
     actionTd.appendChild(delBtn);
     tr.appendChild(actionTd);
@@ -419,20 +465,30 @@ async function removeRecord(target) {
    저장된 기록 중 같은 종목의 가장 마지막 것과 오늘 값을 견준다.
    --------------------------------------------------------- */
 function compareWithLastRecord() {
-  const records = currentRecords;
-
-  if (records.length === 0) {
+  /* 비교할 수 없는 두 경우를 먼저 처리한다 */
+  function showBlank(message) {
     diffValue.textContent = "-";
     diffValue.style.color = "var(--muted)";
     prevRM.textContent = "-";
     prevDate.textContent = "-";
     diffJudge.textContent = "-";
-    diffComment.textContent =
-      "아직 저장한 기록이 없어요. 위의 [이 기록 저장하기]를 누르면 다음부터 비교해 드릴게요.";
+    diffJudge.className = "";
+    diffComment.textContent = message;
+  }
+
+  if (compareTarget === null) {
+    showBlank(`아직 ${events[currentEvent].name} 기록이 없어요. 위의 [이 기록 저장하기]를 누르면 다음부터 비교해 드릴게요.`);
     return;
   }
 
-  const last = records[records.length - 1];
+  /* 계산하기를 누르기 전에는 비교할 "지금 값" 이 없다.
+     종목 탭을 바꾼 직후에도 마찬가지다. */
+  if (hasCalculated === false) {
+    showBlank(`무게와 횟수를 넣고 [계산하기] 를 누르면 ${events[currentEvent].name} 직전 기록과 비교해 드려요.`);
+    return;
+  }
+
+  const last = compareTarget;
   const diff = currentRM - last.rm;
   const rate = (diff / last.rm) * 100;
   const sign = diff >= 0 ? "+" : "";
@@ -495,8 +551,9 @@ async function saveCurrentRecord() {
   saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
   showToast(`${events[currentEvent].name} 1RM ${currentRM}kg 저장 완료`, "ok");
 
-  /* 방금 저장한 기록이 곧 직전 기록이 되므로 다시 그린다 */
-  await refreshRecordViews();
+  /* 목록과 그래프는 새 기록을 넣어 다시 그리되, 비교 기준은 그대로 둔다.
+     방금 저장한 기록을 기준으로 삼으면 차이가 늘 0 이 되기 때문이다. */
+  await refreshRecordViews(true);
 }
 
 /* ---------------------------------------------------------
@@ -508,7 +565,9 @@ clearAllBtn.addEventListener("click", async () => {
     return;
   }
 
+  clearAllBtn.disabled = true;
   const result = await deleteRecordsOf(currentEvent);
+  clearAllBtn.disabled = false;
 
   if (result.ok !== true) {
     showToast(result.message, "bad");
@@ -537,4 +596,7 @@ repsInput.addEventListener("input", () => {
   inputError.textContent = "";
 });
 
-calculate();      // 페이지가 열리자마자 기본값으로 한 번 계산해 둔다
+/* 페이지를 열면 저장된 기록과 그래프만 먼저 보여 준다.
+   기본값으로 미리 계산해 버리면, 아무것도 누르지 않았는데
+   "기록이 떨어졌어요" 같은 판정부터 뜨기 때문이다. */
+refreshRecordViews();

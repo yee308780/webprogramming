@@ -72,19 +72,33 @@ function drawUserBox() {
   }
 
   const roleText = user.role === "admin" ? "관리자" : "사용자";
-  const roleClass = user.role === "admin" ? "role admin" : "role";
 
-  box.innerHTML =
-    `<span class="user-chip">` +
-    `<span class="name">${user.name}</span>` +
-    `<span class="${roleClass}">${roleText}</span>` +
-    `</span>` +
-    `<button class="btn-mini" id="logoutBtn">로그아웃</button>`;
+  /* 이름은 사람이 넣는 값이므로 HTML 로 붙이지 않고 글자로만 넣는다 */
+  const chip = document.createElement("span");
+  chip.className = "user-chip";
 
-  document.querySelector("#logoutBtn").addEventListener("click", () => {
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "name";
+  nameSpan.textContent = user.name;
+
+  const roleSpan = document.createElement("span");
+  roleSpan.className = user.role === "admin" ? "role admin" : "role";
+  roleSpan.textContent = roleText;
+
+  chip.appendChild(nameSpan);
+  chip.appendChild(roleSpan);
+
+  const logoutBtn = document.createElement("button");
+  logoutBtn.className = "btn-mini";
+  logoutBtn.textContent = "로그아웃";
+  logoutBtn.addEventListener("click", () => {
     clearLogin();
     goLogin();
   });
+
+  box.innerHTML = "";
+  box.appendChild(chip);
+  box.appendChild(logoutBtn);
 }
 
 drawUserBox();

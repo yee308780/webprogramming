@@ -19,7 +19,10 @@ Render 에 올린 Node.js 서버가 처리합니다. Pages 에서 연 화면은 
 
 ## 배포
 
-**GitHub Pages** — Settings → Pages → Source: Branch `main`, `/ (root)`
+**GitHub Pages** — Settings → Pages → Source: Branch `main`, `/docs`
+
+화면 파일은 `docs/` 안에만 둔다. `server.js` 와 `data/` 는 그 밖에 있어서
+Pages 에도 올라가지 않고, 서버에서도 주소로 열 수 없다.
 
 **Render** — New + → Web Service → 이 저장소 연결
 
@@ -66,12 +69,13 @@ npm start
 
 | 파일 | 화면 | 하는 일 |
 |---|---|---|
-| `index.html` | 홈 | 배너와 점진적 과부하 설명 |
-| `login.html` | 로그인 | 아이디·비밀번호 확인 |
-| `main.html` | 측정 | 1RM 계산, 기록 저장·삭제, 비교, 추이 그래프 |
-| `program.html` | 계획 | 운동별 주차 훈련 계획표 |
-| `support.html` | 보조 | 3대 합계와 목표 도달 시점 |
-| `admin.html` | 관리 | 전체 사용자와 기록 (관리자 전용) |
+| `docs/index.html` | 홈 | 배너와 점진적 과부하 설명 |
+| `docs/login.html` | 로그인 | 아이디·비밀번호 확인 |
+| `docs/main.html` | 측정 | 1RM 계산, 기록 저장·삭제, 비교, 추이 그래프 |
+| `docs/program.html` | 계획 | 운동별 주차 훈련 계획표 |
+| `docs/support.html` | 보조 | 3대 합계와 목표 도달 시점 |
+| `docs/admin.html` | 관리 | 전체 사용자와 기록 (관리자 전용) |
+| `docs/404.html` | 없는 쪽 | 잘못된 주소 안내 |
 
 ## 모듈 구성
 
@@ -89,7 +93,10 @@ Express 로 정적 파일을 내보내고 아래 API 를 제공합니다.
 | DELETE | `/api/records` | 그 종목의 내 기록 전체 삭제 |
 | GET | `/api/admin/records` | 전체 사용자와 기록 (관리자만) |
 
-**화면 스크립트 — `js/`**
+1RM 은 화면이 보낸 값을 쓰지 않고 서버가 무게·횟수로 다시 계산한다.
+날짜는 `YYYY-MM-DD` 형식만 받고, 무게와 횟수는 숫자인지 먼저 확인한다.
+
+**화면 스크립트 — `docs/js/`**
 
 | 파일 | 하는 일 |
 |---|---|

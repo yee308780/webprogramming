@@ -148,7 +148,6 @@ function buildProgram() {
   /* 증량할 때마다 곱해 나간다.
      거듭제곱 함수를 쓰지 않고 주차를 돌면서 직접 곱한다. (03 제어문) */
   let targetRM = startRM;
-  let growthCount = 0;    // 실제로 증량한 주 수
   let deloadCount = 0;    // 쉬어 가는 주 수
 
   /* 먼저 주차별 값을 모두 계산해 둔다.
@@ -192,7 +191,6 @@ function buildProgram() {
     /* 쉬어 가는 주가 아닐 때만 다음 주 증량에 반영한다 */
     if (isDeload === false) {
       targetRM = targetRM * (1 + WEEKLY_INCREASE / 100);
-      growthCount = growthCount + 1;
     }
   }
 
@@ -225,13 +223,16 @@ function buildProgram() {
     programBody.appendChild(tr);
   });
 
-  /* --- 요약 정보 채우기 --- */
-  const gain = targetRM - startRM;
+  /* --- 요약 정보 채우기 ---
+     targetRM 은 마지막 주를 그린 뒤 한 번 더 증량한 값이라,
+     표에 없는 "그다음 주" 수치가 된다. 표의 마지막 줄을 그대로 쓴다. */
+  const lastWeek = rows[rows.length - 1].targetRM;
+  const gain = lastWeek - startRM;
   const sign = gain >= 0 ? "+" : "";
 
-  finalRM.textContent = round1(targetRM);
+  finalRM.textContent = round1(lastWeek);
   gainMsg.textContent = `지금보다 ${sign}${round1(gain)}kg 늘어나요.`;
-  statWeeks.textContent = `${growthCount}주`;
+  statWeeks.textContent = `${weeks}주`;
   statDeload.textContent = `${deloadCount}회`;
 
   return true;       // 계획을 정상적으로 만들었다

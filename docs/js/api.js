@@ -45,7 +45,14 @@ function getUser() {
   if (text === null) {
     return null;
   }
-  return JSON.parse(text);
+
+  /* 저장된 값이 깨졌을 때 화면 전체가 멈추지 않도록 감싼다 */
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    clearLogin();
+    return null;
+  }
 }
 
 function isLoggedIn() {
@@ -71,20 +78,27 @@ async function callApi(method, path, body) {
     options.body = JSON.stringify(body);
   }
 
+  let response;
+
   try {
-    const response = await fetch(apiBase() + path, options);
-    const json = await response.json();
-
-    /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다 */
-    if (response.status === 401) {
-      clearLogin();
-      goLogin();
-      return { ok: false, message: "다시 로그인해 주세요." };
-    }
-
-    return json;
+    response = await fetch(apiBase() + path, options);
   } catch (error) {
     return { ok: false, message: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+  }
+
+  /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다 */
+  if (response.status === 401) {
+    clearLogin();
+    goLogin();
+    return { ok: false, message: "다시 로그인해 주세요." };
+  }
+
+  /* 서버가 JSON 이 아닌 것을 돌려줄 수 있다. 그때 무슨 일이 있었는지
+     "연결 실패" 로 덮지 않고 상태 코드를 그대로 알려 준다. */
+  try {
+    return await response.json();
+  } catch (error) {
+    return { ok: false, message: `서버가 응답했지만 내용을 읽지 못했어요. (상태 ${response.status})` };
   }
 }
 
@@ -126,11 +140,30 @@ function goLogin() {
   window.location.href = "login.html";
 }
 
-/* 로그인이 필요한 화면 맨 위에서 부른다. */
+/* 로그인이 필요한 화면 맨 위에서 부른다.
+   토큰이 있는지만 보고 넘어가면, 서버가 다시 켜져 토큰이 풀렸을 때
+   화면을 다 그린 뒤에야 튕긴다. 그래서 서버에 한 번 물어본다. */
 function requireLogin() {
   if (isLoggedIn() === false) {
     goLogin();
     return false;
   }
+
+  checkToken();
   return true;
+}
+
+async function checkToken() {
+  const result = await callApi("GET", "/api/me");
+
+  /* 서버에 닿지 못한 경우에는 로그아웃시키지 않는다.
+     잠시 끊긴 것일 수 있고, 다음 요청에서 다시 확인된다. */
+  if (result.ok === true) {
+    saveLogin(getToken(), result.user);
+
+    /* 머리말을 그리는 함수는 common.js 에 있다 */
+    if (typeof drawUserBox === "function") {
+      drawUserBox();
+    }
+  }
 }
