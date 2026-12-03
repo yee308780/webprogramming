@@ -3,10 +3,13 @@
    Node.js + Express
 
    하는 일
-     (1) HTML/CSS/JS 정적 파일을 내보낸다
+     (1) docs/ 안의 HTML·CSS·JS 를 내보낸다
      (2) 로그인을 처리한다 (test / admin)
      (3) 운동 기록을 서버에 저장하고 돌려준다
      (4) 관리자에게는 전체 사용자의 기록을 보여 준다
+
+   화면 파일만 docs/ 에 두고 그 폴더만 공개한다.
+   server.js 와 data/ 는 폴더 밖에 있으므로 주소로 열 수 없다.
 
    실행 : node server.js  →  http://localhost:3000
    ========================================================= */
@@ -26,6 +29,9 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, "data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const RECORDS_FILE = path.join(DATA_DIR, "records.json");
+
+/* 브라우저에 내보낼 화면 파일만 들어 있는 폴더 */
+const PUBLIC_DIR = path.join(__dirname, "docs");
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -47,6 +53,43 @@ function saveRecords() {
        그래도 서버가 살아 있는 동안에는 메모리의 기록으로 계속 동작한다. */
     console.log("기록 파일 저장 실패:", err.message);
   }
+}
+
+/* ---------------------------------------------------------
+   1-1. 1RM 추정 (측정 화면과 같은 네 공식의 평균)
+   화면에서 계산한 값을 그대로 믿지 않고 서버가 다시 구한다.
+   --------------------------------------------------------- */
+function estimateRM(weight, reps) {
+  if (reps === 1) {
+    return weight;
+  }
+
+  const epley = weight * (1 + reps / 30);
+  const brzycki = (weight * 36) / (37 - reps);
+  const oconner = weight * (1 + reps / 40);
+  const lander = (100 * weight) / (101.3 - 2.67123 * reps);
+
+  return Number(((epley + brzycki + oconner + lander) / 4).toFixed(1));
+}
+
+/* 날짜는 "2026-12-03" 모양만 받는다.
+   값이 없으면 오늘 날짜를 쓰고, 형식이 틀리면 null 을 돌려준다. */
+const dateRule = /^\d{4}-\d{2}-\d{2}$/;
+
+function checkDate(value) {
+  if (value === undefined || value === null || value === "") {
+    return new Date().toISOString().slice(0, 10);
+  }
+  if (typeof value !== "string" || dateRule.test(value) === false) {
+    return null;
+  }
+  /* 2026-13-45 처럼 형식은 맞지만 없는 날짜를 걸러 낸다 */
+  const day = new Date(`${value}T00:00:00Z`);
+
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) {
+    return null;
+  }
+  return value;
 }
 
 /* ---------------------------------------------------------
@@ -142,15 +185,12 @@ app.use((req, res, next) => {
   next();
 });
 
-/* 서버 파일과 데이터 파일은 브라우저로 직접 열 수 없게 막는다. */
-app.use((req, res, next) => {
-  const blocked = ["/data", "/server.js", "/package.json", "/package-lock.json"];
+/* 서버가 쓰는 기술을 알려 주는 헤더를 끄고, 기본 보안 헤더를 붙인다. */
+app.disable("x-powered-by");
 
-  for (let i = 0; i < blocked.length; i = i + 1) {
-    if (req.path === blocked[i] || req.path.indexOf(blocked[i] + "/") === 0) {
-      return res.status(404).send("Not found");
-    }
-  }
+app.use((req, res, next) => {
+  res.header("X-Content-Type-Options", "nosniff");
+  res.header("Referrer-Policy", "same-origin");
   next();
 });
 
@@ -206,20 +246,39 @@ app.get("/api/records", auth, (req, res) => {
   res.json({ ok: true, records: mine });
 });
 
-/* 기록 추가 */
+/* 기록 추가
+   1RM 은 보내온 값을 믿지 않고 서버가 무게와 횟수로 다시 계산한다.
+   화면을 거치지 않고 요청을 보내 기록을 부풀릴 수 없게 하기 위해서다. */
 app.post("/api/records", auth, (req, res) => {
   const lift = req.body.lift;
   const weight = Number(req.body.weight);
   const reps = Number(req.body.reps);
-  const rm = Number(req.body.rm);
 
   const lifts = ["squat", "bench", "deadlift", "ohp"];
 
   if (lifts.indexOf(lift) === -1) {
     return res.status(400).json({ ok: false, message: "운동 종목이 올바르지 않습니다." });
   }
-  if (weight <= 0 || weight > 500 || reps < 1 || reps > 12 || rm <= 0) {
-    return res.status(400).json({ ok: false, message: "입력값의 범위를 확인해 주세요." });
+
+  /* Number() 는 숫자가 아닌 값에 NaN 을 돌려주는데, NaN 은 어떤 비교에도
+     거짓이 되어 범위 검사를 그냥 지나간다. 그래서 숫자인지 먼저 확인한다. */
+  if (Number.isFinite(weight) === false || Number.isFinite(reps) === false) {
+    return res.status(400).json({ ok: false, message: "무게와 횟수는 숫자로 보내 주세요." });
+  }
+  if (Number.isInteger(reps) === false) {
+    return res.status(400).json({ ok: false, message: "반복 횟수는 정수여야 합니다." });
+  }
+  if (weight <= 0 || weight > 500) {
+    return res.status(400).json({ ok: false, message: "무게는 0kg 보다 크고 500kg 이하여야 합니다." });
+  }
+  if (reps < 1 || reps > 12) {
+    return res.status(400).json({ ok: false, message: "반복 횟수는 1회 이상 12회 이하여야 합니다." });
+  }
+
+  const date = checkDate(req.body.date);
+
+  if (date === null) {
+    return res.status(400).json({ ok: false, message: "날짜 형식이 올바르지 않습니다." });
   }
 
   let maxId = 0;
@@ -233,10 +292,10 @@ app.post("/api/records", auth, (req, res) => {
     id: maxId + 1,
     userId: req.user.id,
     lift: lift,
-    date: req.body.date || new Date().toISOString().slice(0, 10),
+    date: date,
     weight: weight,
     reps: reps,
-    rm: rm
+    rm: estimateRM(weight, reps)
   };
 
   records.push(record);
@@ -266,14 +325,21 @@ app.delete("/api/records/:id", auth, (req, res) => {
   res.json({ ok: true });
 });
 
-/* 현재 종목의 내 기록 전체 삭제 */
+/* 현재 종목의 내 기록 전체 삭제.
+   종목을 반드시 받는다. 빠뜨렸을 때 전 종목이 지워지면 피해가 너무 크다. */
 app.delete("/api/records", auth, (req, res) => {
   const lift = req.query.lift;
+  const lifts = ["squat", "bench", "deadlift", "ohp"];
+
+  if (lifts.indexOf(lift) === -1) {
+    return res.status(400).json({ ok: false, message: "지울 종목을 지정해 주세요." });
+  }
+
   const left = [];
 
   records.forEach((record) => {
     const mine = record.userId === req.user.id;
-    const sameLift = lift === undefined || record.lift === lift;
+    const sameLift = record.lift === lift;
 
     if (mine === true && sameLift === true) {
       return;
@@ -324,8 +390,18 @@ app.get("/api/admin/records", auth, (req, res) => {
 
 /* ---------------------------------------------------------
    8. 정적 파일과 서버 시작
+   docs/ 안의 화면 파일만 내보낸다. server.js 와 data/ 는 이 폴더
+   밖에 있으므로 주소를 어떻게 적어도 꺼낼 수 없다.
    --------------------------------------------------------- */
-app.use(express.static(__dirname));
+app.use(express.static(PUBLIC_DIR));
+
+/* 없는 주소로 들어온 경우 */
+app.use((req, res) => {
+  if (req.path.indexOf("/api/") === 0) {
+    return res.status(404).json({ ok: false, message: "없는 주소입니다." });
+  }
+  res.status(404).sendFile(path.join(PUBLIC_DIR, "404.html"));
+});
 
 app.listen(PORT, () => {
   console.log(`서버가 http://localhost:${PORT} 에서 실행 중입니다.`);
