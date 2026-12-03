@@ -252,10 +252,13 @@ function buildProgram() {
    지금 고른 운동의 가장 최근 기록을 찾아 입력칸에 넣는다.
    --------------------------------------------------------- */
 loadRMBtn.addEventListener("click", async () => {
-  const liftName = lifts[currentLift].name;
+  /* 누른 시점의 운동을 붙잡아 둔다. 응답을 기다리는 사이 탭을 바꾸면
+     스쿼트 기록이 벤치프레스 칸에 들어가기 때문이다. */
+  const asked = currentLift;
+  const liftName = lifts[asked].name;
 
   loadRMBtn.disabled = true;
-  const result = await fetchRecords(currentLift);
+  const result = await fetchRecords(asked);
   loadRMBtn.disabled = false;
 
   if (result.ok !== true) {
@@ -265,15 +268,23 @@ loadRMBtn.addEventListener("click", async () => {
 
   const records = result.records;
 
+  /* 가져온 값은 그 운동의 기억 칸에 넣어 둔다 */
   if (records.length === 0) {
-    loadRMMsg.textContent = `저장된 ${liftName} 기록이 없어요. 측정 화면에서 먼저 저장해 주세요.`;
+    if (asked === currentLift) {
+      loadRMMsg.textContent = `저장된 ${liftName} 기록이 없어요. 측정 화면에서 먼저 저장해 주세요.`;
+    }
     return;
   }
 
   const last = records[records.length - 1];
+  rmValues[asked] = last.rm;
+
+  /* 그 사이 다른 탭으로 옮겼으면 입력칸은 건드리지 않는다 */
+  if (asked !== currentLift) {
+    return;
+  }
 
   oneRMInput.value = last.rm;
-  rmValues[currentLift] = last.rm;
   loadRMMsg.textContent = `${last.date} 기록 ${last.rm}kg 을 가져왔어요.`;
   showToast(`${liftName} 최신 기록 ${last.rm}kg 을 가져왔어요.`, "ok");
 

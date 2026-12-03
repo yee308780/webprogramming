@@ -243,6 +243,16 @@ app.get("/api/records", auth, (req, res) => {
     mine.push(record);
   });
 
+  /* 날짜가 이른 것부터 돌려준다.
+     저장한 순서대로 두면 지난 날짜를 나중에 넣었을 때
+     그것이 '가장 최근 기록' 으로 잘못 잡힌다. */
+  mine.sort((a, b) => {
+    if (a.date === b.date) {
+      return a.id - b.id;
+    }
+    return a.date < b.date ? -1 : 1;
+  });
+
   res.json({ ok: true, records: mine });
 });
 

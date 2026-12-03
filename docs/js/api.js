@@ -86,8 +86,11 @@ async function callApi(method, path, body) {
     return { ok: false, message: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
   }
 
-  /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다 */
-  if (response.status === 401) {
+  /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다.
+     다만 로그인 요청 자체의 401 은 "비밀번호가 틀렸다" 는 뜻이므로
+     여기서 가로채면 안 된다. 가로채면 화면이 새로 열리면서
+     서버가 보낸 안내 문구가 보이지 않는다. */
+  if (response.status === 401 && path !== "/api/login") {
     clearLogin();
     goLogin();
     return { ok: false, message: "다시 로그인해 주세요." };

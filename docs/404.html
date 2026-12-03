@@ -6,20 +6,94 @@
   <title>찾을 수 없는 쪽 | 점진적 과부하 가이드</title>
   <link rel="stylesheet" as="style" crossorigin
         href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body class="login-body">
 
-  <main class="login-wrap">
-    <section class="login-card">
-      <a href="index.html" class="logo login-logo">PROGRESSIVE<span>·</span>OVERLOAD</a>
-      <h1>찾을 수 없어요</h1>
-      <p class="login-desc">
-        주소가 잘못되었거나 없어진 쪽입니다. 아래 버튼으로 홈에서 다시 시작해 보세요.
-      </p>
-      <a class="btn" href="index.html" style="display:block; text-align:center">홈으로 가기</a>
-    </section>
+  <!-- 이 쪽은 /없는/주소/처럼 깊은 경로로도 열린다.
+       그때 css/style.css 를 상대 경로로 부르면 엉뚱한 곳을 찾게 되므로,
+       필요한 만큼만 여기에 직접 적는다. -->
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.6;
+      color: #e8edf3;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(255, 107, 53, 0.16), transparent 60%),
+        #12161c;
+    }
+
+    .box {
+      width: 100%;
+      max-width: 420px;
+      padding: 34px 30px 28px;
+      border-radius: 18px;
+      background: #1b212a;
+      border: 1px solid #2e3845;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #9aa7b6;
+      margin-bottom: 18px;
+    }
+
+    .logo span { color: #ff6b35; }
+
+    h1 { font-size: 27px; letter-spacing: -0.6px; }
+
+    p {
+      color: #9aa7b6;
+      font-size: 14px;
+      margin: 8px 0 22px;
+    }
+
+    a.btn {
+      display: block;
+      text-align: center;
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: #ff6b35;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    a.btn:hover { background: #e0551f; }
+  </style>
+</head>
+<body>
+
+  <main class="box">
+    <span class="logo">PROGRESSIVE<span>·</span>OVERLOAD</span>
+    <h1>찾을 수 없어요</h1>
+    <p>주소가 잘못되었거나 없어진 쪽입니다. 아래 버튼으로 홈에서 다시 시작해 보세요.</p>
+    <a class="btn" id="homeLink" href="/">홈으로 가기</a>
   </main>
+
+  <script>
+    /* 깊은 주소로 열렸을 때도 홈으로 갈 수 있도록 경로를 직접 만든다.
+       GitHub Pages 에서는 저장소 이름이 주소 앞에 붙는다. */
+    (function () {
+      var link = document.querySelector("#homeLink");
+      var parts = window.location.pathname.split("/");
+
+      if (window.location.hostname.indexOf("github.io") !== -1 && parts.length > 1) {
+        link.href = "/" + parts[1] + "/";
+      } else {
+        link.href = "/";
+      }
+    })();
+  </script>
 
 </body>
 </html>

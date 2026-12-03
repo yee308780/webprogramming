@@ -81,6 +81,24 @@ function countTo(el, to, digits) {
 }
 
 /* ---------------------------------------------------------
+   1-1. 세고 있던 것을 멈춘다
+   화면을 비우거나 종목을 바꿀 때 부른다. 멈추지 않으면 이미 지운
+   자리에 앞 종목의 숫자가 다시 써진다.
+   --------------------------------------------------------- */
+function stopCount(el) {
+  if (el === null || el === undefined) {
+    return;
+  }
+
+  const key = el.dataset.countId;
+
+  if (key !== undefined && countingTimers[key] !== undefined) {
+    clearInterval(countingTimers[key]);
+    delete countingTimers[key];
+  }
+}
+
+/* ---------------------------------------------------------
    2. 막대 늘리기
    CSS 에 transition 이 걸려 있으므로 너비만 바꿔 주면 된다.
    0 에서 시작하도록 한 번 비웠다가 넣는다.

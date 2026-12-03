@@ -119,6 +119,10 @@ tabs.forEach((tab) => {
 
     currentEvent = e.target.id.split("-")[1];
     saveMsg.textContent = "";
+
+    /* 세고 있던 숫자를 먼저 멈춘다. 멈추지 않으면 지운 자리에
+       앞 종목의 1RM 이 다시 써진다. */
+    stopCount(rmValue);
     rmValue.textContent = "-";
 
     /* 방금 계산한 1RM 은 앞 종목의 값이다.
@@ -126,7 +130,7 @@ tabs.forEach((tab) => {
     currentRM = 0;
     hasCalculated = false;
 
-    drawNextGoal(lastWeight, lastReps);
+    clearNextGoal();
     refreshRecordViews();
   });
 });
@@ -162,6 +166,13 @@ function validateInput(weightText, repsText) {
   }
   if (reps > 12) {
     inputError.textContent = "반복이 12회를 넘으면 추정이 부정확합니다. 12회 이하로 입력해 주세요.";
+    return false;
+  }
+
+  /* 서버는 정수만 받으므로 화면에서도 같은 기준으로 거른다.
+     그렇지 않으면 5.5회로 계산은 되는데 저장할 때만 거부당한다. */
+  if (reps !== Math.round(reps)) {
+    inputError.textContent = "반복 횟수는 1, 2, 3 처럼 정수로 입력해 주세요.";
     return false;
   }
 
@@ -273,6 +284,11 @@ function drawChart() {
   ctx.clearRect(0, 0, chart.width, chart.height);
 
   if (records.length === 0) {
+    /* 점 목록을 비우지 않으면 지워진 기록 자리에 마우스를 올렸을 때
+       없는 기록을 찾으려다 오류가 난다. 그리던 선도 함께 멈춘다. */
+    chartPoints = [];
+    chartTip.classList.remove("show");
+
     axisTop.textContent = "-";
     axisMid.textContent = "-";
     axisBottom.textContent = "-";
@@ -438,8 +454,14 @@ chart.addEventListener("mousemove", (e) => {
     `<span>${record.date}</span>` +
     `<span>${record.weight}kg × ${record.reps}회</span>`;
 
-  chartTip.style.left = `${point.x / scale}px`;
-  chartTip.style.top = `${point.y / scale}px`;
+  /* 말풍선의 위치 기준은 캔버스가 아니라 축 숫자까지 포함한 바깥 영역이다.
+     그래서 그 둘의 간격만큼 더해 주어야 점 바로 위에 뜬다. */
+  const wrapBox = chart.parentElement.getBoundingClientRect();
+  const offsetX = box.left - wrapBox.left;
+  const offsetY = box.top - wrapBox.top;
+
+  chartTip.style.left = `${offsetX + point.x / scale}px`;
+  chartTip.style.top = `${offsetY + point.y / scale}px`;
   chartTip.classList.add("show");
 });
 
@@ -454,6 +476,15 @@ chart.addEventListener("mouseleave", () => {
      (2) 같은 무게로 더 많이 든다
    두 경우에 각각 추정 1RM 이 얼마가 되는지도 함께 보여 준다.
    --------------------------------------------------------- */
+/* 아직 계산하지 않았을 때는 제안할 것이 없으므로 비워 둔다.
+   그대로 두면 "2.5kg × 0회" 처럼 뜻이 없는 값이 나온다. */
+function clearNextGoal() {
+  goalWeight.textContent = "-";
+  goalWeightRM.textContent = "계산하기를 누르면 제안해 드려요.";
+  goalReps.textContent = "-";
+  goalRepsRM.textContent = "";
+}
+
 function drawNextGoal(weight, reps) {
   /* (1) 무게 올리기 — 종목별 증량 폭만큼 더한다 */
   const nextWeight = weight + events[currentEvent].step;
@@ -613,14 +644,18 @@ async function saveCurrentRecord() {
     return;
   }
 
+  /* 저장을 누른 시점의 종목과 값을 붙잡아 둔다 */
+  const asked = currentEvent;
+  const askedRM = currentRM;
+
   saveBtn.disabled = true;
 
   const result = await createRecord({
-    lift: currentEvent,
+    lift: asked,
     date: todayText(),
     weight: lastWeight,
     reps: lastReps,
-    rm: currentRM
+    rm: askedRM
   });
 
   saveBtn.disabled = false;
@@ -631,8 +666,8 @@ async function saveCurrentRecord() {
     return;
   }
 
-  saveMsg.textContent = `저장했어요. ${todayText()} ${events[currentEvent].name} 1RM ${currentRM}kg`;
-  showToast(`${events[currentEvent].name} 1RM ${currentRM}kg 저장 완료`, "ok");
+  saveMsg.textContent = `저장했어요. ${todayText()} ${events[asked].name} 1RM ${askedRM}kg`;
+  showToast(`${events[asked].name} 1RM ${askedRM}kg 저장 완료`, "ok");
 
   /* 목록과 그래프는 새 기록을 넣어 다시 그리되, 비교 기준은 그대로 둔다.
      방금 저장한 기록을 기준으로 삼으면 차이가 늘 0 이 되기 때문이다. */
@@ -648,8 +683,12 @@ clearAllBtn.addEventListener("click", async () => {
     return;
   }
 
+  /* 요청을 보낸 종목을 붙잡아 둔다. 응답을 기다리는 사이 탭을 바꾸면
+     실제로 지운 종목과 다른 이름이 안내에 나오기 때문이다. */
+  const asked = currentEvent;
+
   clearAllBtn.disabled = true;
-  const result = await deleteRecordsOf(currentEvent);
+  const result = await deleteRecordsOf(asked);
   clearAllBtn.disabled = false;
 
   if (result.ok !== true) {
@@ -657,8 +696,8 @@ clearAllBtn.addEventListener("click", async () => {
     return;
   }
 
-  saveMsg.textContent = `${events[currentEvent].name} 기록을 모두 지웠어요.`;
-  showToast(`${events[currentEvent].name} 기록을 모두 지웠어요.`);
+  saveMsg.textContent = `${events[asked].name} 기록을 모두 지웠어요.`;
+  showToast(`${events[asked].name} 기록을 모두 지웠어요.`);
   await refreshRecordViews();
 });
 
@@ -682,4 +721,5 @@ repsInput.addEventListener("input", () => {
 /* 페이지를 열면 저장된 기록과 그래프만 먼저 보여 준다.
    기본값으로 미리 계산해 버리면, 아무것도 누르지 않았는데
    "기록이 떨어졌어요" 같은 판정부터 뜨기 때문이다. */
+clearNextGoal();
 refreshRecordViews();
