@@ -64,13 +64,21 @@ function stopAutoPlay() {
    그렇게 하지 않으면 앞서 돌던 3초가 그대로 이어져,
    직접 고른 배너가 곧바로 다음 배너로 넘어가 버린다.
    --------------------------------------------------------- */
+/* 지금 마우스가 배너 위에 있는지 */
+let hovering = false;
+
 dots.forEach((dot) => {
   dot.addEventListener("click", (e) => {
     const index = Number(e.target.id.split("-")[1]);
 
     stopAutoPlay();
     showSlide(index);
-    startAutoPlay();      // 3초를 처음부터 다시 센다
+
+    /* 마우스를 올려 멈춰 둔 상태라면 다시 돌리지 않는다.
+       읽는 중에 배너가 넘어가 버리는 것을 막기 위해서다. */
+    if (hovering === false) {
+      startAutoPlay();    // 3초를 처음부터 다시 센다
+    }
   });
 });
 
@@ -78,8 +86,15 @@ dots.forEach((dot) => {
    5. 마우스를 올리면 멈추고, 치우면 다시 넘어간다
    읽는 중에 배너가 바뀌어 버리는 불편을 줄이기 위한 처리이다.
    --------------------------------------------------------- */
-slider.addEventListener("mouseenter", stopAutoPlay);
-slider.addEventListener("mouseleave", startAutoPlay);
+slider.addEventListener("mouseenter", () => {
+  hovering = true;
+  stopAutoPlay();
+});
+
+slider.addEventListener("mouseleave", () => {
+  hovering = false;
+  startAutoPlay();
+});
 
 /* ---------------------------------------------------------
    6. 페이지가 열리면 자동 넘김을 시작한다
