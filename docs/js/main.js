@@ -89,6 +89,9 @@ let lastReps = 0;
    표·그래프·비교가 모두 이 배열 하나를 보고 그린다. */
 let currentRecords = [];
 
+/* 그래프에 찍은 점의 좌표. 마우스를 올렸을 때 어느 기록인지 찾는 데 쓴다. */
+let chartPoints = [];
+
 /* 비교 기준이 되는 직전 기록.
    저장한 뒤에는 방금 넣은 기록이 목록 끝에 오므로, 그것과 비교하면
    차이가 항상 0 이 된다. 그래서 저장 전의 마지막 기록을 따로 들고 있는다. */
@@ -208,8 +211,9 @@ function calculate() {
   currentRM = round1(estimateRM(lastWeight, lastReps));
   hasCalculated = true;
 
-  /* --- 큰 숫자로 결과 표시 --- */
-  rmValue.textContent = currentRM;
+  /* --- 큰 숫자로 결과 표시 ---
+     한 번에 바꾸지 않고 세어 올려, 값이 얼마나 달라졌는지 눈에 보이게 한다. */
+  countTo(rmValue, currentRM, 1);
 
   drawNextGoal(lastWeight, lastReps);
 
@@ -332,29 +336,13 @@ function drawChart() {
     points.push({ x: x, y: y });
   });
 
-  /* --- 점들을 선으로 잇는다 --- */
-  if (points.length >= 2) {
-    ctx.strokeStyle = "#ff6b35";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
+  /* 마우스를 올렸을 때 어느 점인지 찾기 위해 좌표를 보관해 둔다 */
+  chartPoints = points;
 
-    for (let i = 1; i < points.length; i = i + 1) {
-      ctx.lineTo(points[i].x, points[i].y);
-    }
-    ctx.stroke();
-  }
-
-  /* --- 각 지점에 동그라미를 그린다 --- */
-  points.forEach((point) => {
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#12161c";
-    ctx.fill();
-    ctx.strokeStyle = "#ff6b35";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  });
+  /* --- 선과 점을 왼쪽부터 차례로 그린다 ---
+     한 번에 다 그리면 결과만 보이지만, 왼쪽부터 뻗어 나가면
+     기록이 어느 방향으로 움직였는지가 눈에 들어온다. */
+  drawChartLines(points, 0);
 
   /* --- 축 숫자와 날짜는 HTML 요소에 적는다 --- */
   axisTop.textContent = `${round1(max)}kg`;
@@ -363,6 +351,101 @@ function drawChart() {
   chartFrom.textContent = records[0].date;
   chartTo.textContent = records[records.length - 1].date;
 }
+
+/* ---------------------------------------------------------
+   6-2. 선과 점을 한 구간씩 그린다
+   step 번째 점까지 그리고, 조금 뒤에 자기 자신을 다시 부른다.
+   --------------------------------------------------------- */
+function drawChartLines(points, step) {
+  /* 그리는 도중에 종목을 바꾸면 옛 그림이 이어지지 않도록 멈춘다 */
+  if (points !== chartPoints) {
+    return;
+  }
+
+  /* 선 */
+  if (step >= 1) {
+    ctx.strokeStyle = "#ff6b35";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+
+    for (let i = 1; i <= step; i = i + 1) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.stroke();
+  }
+
+  /* 점 */
+  for (let i = 0; i <= step; i = i + 1) {
+    ctx.beginPath();
+    ctx.arc(points[i].x, points[i].y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#12161c";
+    ctx.fill();
+    ctx.strokeStyle = "#ff6b35";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  if (step < points.length - 1) {
+    setTimeout(() => drawChartLines(points, step + 1), 140);
+  }
+}
+
+/* ---------------------------------------------------------
+   6-3. 그래프 위에 마우스를 올리면 그날 기록을 보여 준다
+   캔버스는 그림일 뿐이라 점마다 설명을 붙일 수 없다.
+   그래서 마우스 위치와 각 점의 거리를 재어 가장 가까운 점을 찾는다.
+   --------------------------------------------------------- */
+const chartTip = document.querySelector("#chartTip");
+
+chart.addEventListener("mousemove", (e) => {
+  if (chartPoints.length === 0) {
+    return;
+  }
+
+  /* 캔버스는 화면 폭에 맞춰 줄어들 수 있으므로,
+     실제 그림 좌표로 바꾸어 비교한다. */
+  const box = chart.getBoundingClientRect();
+  const scale = chart.width / box.width;
+  const mx = (e.clientX - box.left) * scale;
+  const my = (e.clientY - box.top) * scale;
+
+  let nearest = -1;
+  let best = 9999;
+
+  chartPoints.forEach((point, index) => {
+    const dx = point.x - mx;
+    const dy = point.y - my;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < best) {
+      best = dist;
+      nearest = index;
+    }
+  });
+
+  /* 점에서 멀면 숨긴다 */
+  if (best > 28 || nearest === -1) {
+    chartTip.classList.remove("show");
+    return;
+  }
+
+  const record = currentRecords[nearest];
+  const point = chartPoints[nearest];
+
+  chartTip.innerHTML =
+    `<b>${record.rm}kg</b>` +
+    `<span>${record.date}</span>` +
+    `<span>${record.weight}kg × ${record.reps}회</span>`;
+
+  chartTip.style.left = `${point.x / scale}px`;
+  chartTip.style.top = `${point.y / scale}px`;
+  chartTip.classList.add("show");
+});
+
+chart.addEventListener("mouseleave", () => {
+  chartTip.classList.remove("show");
+});
 
 /* ---------------------------------------------------------
    7-0. 다음 목표 제안

@@ -1,10 +1,8 @@
 /* =========================================================
-   index.js - 홈 화면 배너 슬라이드쇼
-   담당 기능 : 3초마다 배너가 자동으로 넘어가고,
-               아래 점을 누르면 해당 배너로 바로 이동한다.
-               마우스를 올리면 잠시 멈춘다.
-   사용 강의 : 05 DOM / 06 이벤트 / 08 내장 객체(setInterval)
-               10 문자열과 배열
+   index.js - 홈 화면
+   담당 기능 : (1) 배너 슬라이드쇼
+               (2) 손잡이를 끌면 1RM 이 바로 바뀌는 체험 영역
+               (3) 로그인한 사람에게 내 현황 보여 주기
    ========================================================= */
 
 const slider = document.querySelector("#slider");
@@ -87,3 +85,120 @@ slider.addEventListener("mouseleave", startAutoPlay);
    6. 페이지가 열리면 자동 넘김을 시작한다
    --------------------------------------------------------- */
 startAutoPlay();
+
+/* =========================================================
+   7. 체험 영역 — 끌면 바로 바뀐다
+   로그인하지 않아도 손잡이를 움직이면 숫자가 따라온다.
+   이 사이트가 무엇을 하는 곳인지 설명 없이 보여 주는 부분이다.
+   ========================================================= */
+const tryWeight = document.querySelector("#tryWeight");
+const tryReps = document.querySelector("#tryReps");
+const tryWeightLabel = document.querySelector("#tryWeightLabel");
+const tryRepsLabel = document.querySelector("#tryRepsLabel");
+const tryRM = document.querySelector("#tryRM");
+const tryFill = document.querySelector("#tryFill");
+const tryMsg = document.querySelector("#tryMsg");
+
+/* 막대의 가장 오른쪽이 몇 kg 인지 */
+const TRY_MAX = 250;
+
+/* 측정 화면과 같은 네 공식의 평균 */
+function tryEstimate(weight, reps) {
+  if (reps === 1) {
+    return weight;
+  }
+
+  const epley = weight * (1 + reps / 30);
+  const brzycki = (weight * 36) / (37 - reps);
+  const oconner = weight * (1 + reps / 40);
+  const lander = (100 * weight) / (101.3 - 2.67123 * reps);
+
+  return Number(((epley + brzycki + oconner + lander) / 4).toFixed(1));
+}
+
+function drawTry() {
+  const weight = Number(tryWeight.value);
+  const reps = Number(tryReps.value);
+  const rm = tryEstimate(weight, reps);
+
+  /* 손잡이 옆 숫자는 끄는 즉시 따라와야 하므로 바로 넣는다 */
+  tryWeightLabel.textContent = weight;
+  tryRepsLabel.textContent = reps;
+
+  /* 큰 숫자는 세어 올리고, 막대는 늘어난다 */
+  countTo(tryRM, rm, 1);
+  tryFill.style.width = `${(rm / TRY_MAX) * 100}%`;
+
+  /* 지금 든 무게보다 얼마나 더 들 수 있다는 뜻인지 한 줄로 풀어 준다 */
+  const more = Number((rm - weight).toFixed(1));
+
+  if (reps === 1) {
+    tryMsg.textContent = "한 번만 들었다면 그 무게가 곧 최대 무게예요.";
+  } else {
+    tryMsg.textContent =
+      `${weight}kg 을 ${reps}번 들 수 있다면, 한 번은 ${rm}kg 까지 들 수 있다는 뜻이에요. ` +
+      `지금 무게보다 ${more}kg 더 무겁습니다.`;
+  }
+}
+
+if (tryWeight !== null) {
+  /* input 은 끄는 동안 계속 일어나므로 손잡이를 따라 숫자가 움직인다 */
+  tryWeight.addEventListener("input", drawTry);
+  tryReps.addEventListener("input", drawTry);
+
+  drawTry();
+}
+
+/* =========================================================
+   8. 내 현황 — 로그인했을 때만 채운다
+   ========================================================= */
+const mineCard = document.querySelector("#mineCard");
+
+const liftLabels = {
+  squat: "스쿼트",
+  bench: "벤치프레스",
+  deadlift: "데드리프트",
+  ohp: "오버헤드프레스"
+};
+
+async function drawMine() {
+  if (mineCard === null || isLoggedIn() === false) {
+    return;
+  }
+
+  const result = await fetchRecords();
+
+  if (result.ok !== true || result.records.length === 0) {
+    return;
+  }
+
+  const records = result.records;
+
+  /* 종목마다 가장 최근 기록을 찾는다 */
+  const latest = {};
+
+  records.forEach((record) => {
+    latest[record.lift] = record;
+  });
+
+  /* 3대 합계 */
+  let total = 0;
+  ["squat", "bench", "deadlift"].forEach((lift) => {
+    if (latest[lift] !== undefined) {
+      total = total + latest[lift].rm;
+    }
+  });
+
+  /* 가장 마지막에 넣은 기록 */
+  const last = records[records.length - 1];
+
+  document.querySelector("#mineName").textContent = getUser().name;
+  countTo(document.querySelector("#mineTotal"), Number(total.toFixed(1)), 1);
+  countTo(document.querySelector("#mineCount"), records.length, 0);
+  document.querySelector("#mineLast").textContent = `${liftLabels[last.lift]} ${last.rm}kg`;
+  document.querySelector("#mineLastDate").textContent = last.date;
+
+  mineCard.style.display = "block";
+}
+
+drawMine();

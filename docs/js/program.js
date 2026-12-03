@@ -194,8 +194,10 @@ function buildProgram() {
     }
   }
 
-  /* 계산한 값으로 표를 그린다 */
-  rows.forEach((row) => {
+  /* 계산한 값으로 표를 그린다.
+     한 줄씩 차례로 나타나고 막대가 늘어나므로,
+     주가 지날수록 중량이 오르는 흐름이 눈에 보인다. */
+  rows.forEach((row, index) => {
     const tr = createRow([
       `${row.week}주차`,
       `${row.targetRM}kg`,
@@ -212,7 +214,7 @@ function buildProgram() {
 
     loadTd.className = "bar-cell";
     loadTd.innerHTML =
-      `<span class="bar" style="width:${round1(width)}%"></span>` +
+      `<span class="bar"></span>` +
       `<span class="bar-text">${row.load}kg</span>`;
 
     /* 쉬어 가는 주는 색을 다르게 표시한다 */
@@ -220,7 +222,14 @@ function buildProgram() {
       tr.classList.add("deload");
     }
 
+    tr.classList.add("row-in");
     programBody.appendChild(tr);
+
+    /* 주차 순서대로 조금씩 늦게 나타나게 한다 */
+    setTimeout(() => {
+      tr.classList.add("show");
+      tr.querySelector(".bar").style.width = `${round1(width)}%`;
+    }, 40 + index * 55);
   });
 
   /* --- 요약 정보 채우기 ---
@@ -230,7 +239,7 @@ function buildProgram() {
   const gain = lastWeek - startRM;
   const sign = gain >= 0 ? "+" : "";
 
-  finalRM.textContent = round1(lastWeek);
+  countTo(finalRM, round1(lastWeek), 1);
   gainMsg.textContent = `지금보다 ${sign}${round1(gain)}kg 늘어나요.`;
   statWeeks.textContent = `${weeks}주`;
   statDeload.textContent = `${deloadCount}회`;

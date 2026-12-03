@@ -109,7 +109,7 @@ function calcTotal() {
     totalValue.textContent = "-";
     totalMsg.textContent = "스쿼트 · 벤치프레스 · 데드리프트 중 하나라도 넣어 보세요.";
   } else {
-    totalValue.textContent = currentTotal;
+    countTo(totalValue, currentTotal, 1);
 
     if (bigCount === 3) {
       totalMsg.textContent = "스쿼트 · 벤치프레스 · 데드리프트를 더한 값이에요.";
@@ -162,7 +162,7 @@ function drawProgress(now, target) {
     percent = 100;
   }
 
-  progressFill.style.width = `${round1(percent)}%`;
+  growBar(progressFill, round1(percent));
 
   if (now >= target) {
     progressFill.classList.add("done");

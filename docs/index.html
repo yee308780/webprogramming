@@ -50,6 +50,68 @@
       </div>
     </section>
 
+    <!-- ===== 내 현황 (로그인했을 때만 index.js 가 켠다) ===== -->
+    <section class="card" id="mineCard" style="display:none">
+      <h2><span id="mineName">-</span>님의 현황</h2>
+
+      <div class="mine-grid">
+        <div class="mine-box">
+          <small>3대 합계</small>
+          <b id="mineTotal">0</b>
+          <span>kg</span>
+        </div>
+        <div class="mine-box">
+          <small>저장한 기록</small>
+          <b id="mineCount">0</b>
+          <span>건</span>
+        </div>
+        <div class="mine-box">
+          <small>마지막 기록</small>
+          <b id="mineLast" style="font-size:19px">-</b>
+          <span id="mineLastDate">-</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 바로 해 보는 체험 (index.js 가 제어) =====
+         로그인하지 않아도 손잡이를 끌면 숫자가 바로 바뀐다.
+         설명을 읽기 전에 무엇을 하는 사이트인지 먼저 알게 하려는 영역이다. -->
+    <section class="card try-card">
+      <h2>끌어 보세요</h2>
+      <p class="hint" style="margin-top:0; margin-bottom:20px">
+        오늘 <b>몇 kg</b>으로 <b>몇 번</b> 들었는지만 옮기면, 한 번에 들 수 있는 최대 무게가 바로 바뀝니다.
+      </p>
+
+      <div class="try-wrap">
+        <div class="try-controls">
+          <div class="field">
+            <label for="tryWeight">들었던 무게 <b id="tryWeightLabel">80</b>kg</label>
+            <input type="range" id="tryWeight" min="20" max="200" step="2.5" value="80">
+          </div>
+
+          <div class="field">
+            <label for="tryReps">반복 횟수 <b id="tryRepsLabel">5</b>회</label>
+            <input type="range" id="tryReps" min="1" max="12" step="1" value="5">
+          </div>
+
+          <p class="hint" id="tryMsg">무게를 올리거나 횟수를 늘리면 숫자가 따라 올라갑니다.</p>
+        </div>
+
+        <div class="try-result">
+          <small>한 번에 들 수 있는 최대 무게</small>
+          <div>
+            <span class="result-big" id="tryRM">91.1</span>
+            <span class="result-unit">kg</span>
+          </div>
+          <!-- 막대가 차오르며 크기를 눈으로 보여 준다 -->
+          <div class="try-bar">
+            <div class="try-fill" id="tryFill"></div>
+          </div>
+          <span class="try-scale">0kg<span>250kg</span></span>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== 점진적 과부하란? ===== -->
     <section class="card">
       <h2>점진적 과부하(Progressive Overload)란?</h2>
@@ -90,6 +152,7 @@
 
   <script src="js/api.js"></script>
   <script src="js/toast.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/common.js"></script>
   <script src="js/index.js"></script>
 </body>
