@@ -175,6 +175,7 @@ input[type="number"],
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="date"],
 select,
 textarea {
   width: 100%;
@@ -185,6 +186,11 @@ textarea {
   color: var(--text);
   font-size: 15px;
   font-family: inherit;
+}
+
+/* 날짜 칸의 달력 아이콘과 펼친 달력도 어두운 배경에 맞춘다 */
+input[type="date"] {
+  color-scheme: dark;
 }
 
 input:focus,
