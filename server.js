@@ -89,6 +89,14 @@ function checkDate(value) {
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) {
     return null;
   }
+
+  /* 아직 하지 않은 운동은 기록할 수 없다.
+     서버 시계는 세계 표준시이므로 9시간을 더해 한국 날짜로 비교한다.
+     그러지 않으면 한국 0시~9시에 오늘 날짜가 '앞날' 로 잡힌다. */
+  const koreaToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (value > koreaToday) {
+    return null;
+  }
   return value;
 }
 

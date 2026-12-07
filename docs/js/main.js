@@ -42,6 +42,7 @@ const formulas = [
    --------------------------------------------------------- */
 const weightInput = document.querySelector("#weight");
 const repsInput = document.querySelector("#reps");
+const dateInput = document.querySelector("#workoutDate");
 const inputError = document.querySelector("#inputError");
 const calcBtn = document.querySelector("#calcBtn");
 const saveBtn = document.querySelector("#saveBtn");
@@ -103,6 +104,22 @@ let hasCalculated = false;
 
 /* 로그인하지 않았으면 이 화면을 쓸 수 없다 */
 requireLogin();
+
+/* ---------------------------------------------------------
+   2-1. 날짜 칸 준비
+   기본값은 오늘로 두고, 오늘보다 뒤는 고를 수 없게 한다.
+   아직 하지 않은 운동을 미리 기록할 수는 없기 때문이다.
+   --------------------------------------------------------- */
+dateInput.value = todayText();
+dateInput.max = todayText();
+
+/* 고른 날짜를 돌려준다. 비어 있으면 오늘로 본다. */
+function pickedDate() {
+  if (dateInput.value === "") {
+    return todayText();
+  }
+  return dateInput.value;
+}
 
 /* ---------------------------------------------------------
    3. 종목 선택 탭
@@ -228,6 +245,13 @@ function calculate() {
 
   drawNextGoal(lastWeight, lastReps);
 
+  /* 비교 기준은 받아 둔 기록 중 가장 최근 날짜의 것으로 맞춘다.
+     저장한 뒤 다시 계산하면 방금 저장한 기록과 비교하게 되고,
+     기록이 없던 종목도 첫 저장 다음 계산부터 비교된다. */
+  if (currentRecords.length > 0) {
+    compareTarget = currentRecords[currentRecords.length - 1];
+  }
+
   /* 기록 목록은 이미 받아 두었으므로 판정만 다시 그린다.
      여기서 서버를 다시 부르면 저장 요청과 응답 순서가 엉킨다. */
   compareWithLastRecord();
@@ -277,6 +301,38 @@ async function refreshRecordViews(keepTarget) {
    캔버스에는 선과 점만 그리고, 세로축 숫자와 날짜는 바깥의 HTML 요소에
    적는다. 글자 크기나 색을 고칠 때 그리는 코드를 건드리지 않아도 된다.
    --------------------------------------------------------- */
+/* "2026-11-10" 을 날짜 수로 바꾼다.
+   두 날짜가 며칠 떨어져 있는지 빼서 구하기 위해서다. */
+function dayNumber(text) {
+  return new Date(`${text}T00:00:00Z`).getTime() / (1000 * 60 * 60 * 24);
+}
+
+/* 가로 위치가 거의 같은 점들을 찾아 좌우로 조금씩 벌린다 */
+function spreadSameDay(points) {
+  let start = 0;
+
+  for (let i = 1; i <= points.length; i = i + 1) {
+    const sameAsBefore = i < points.length && Math.abs(points[i].x - points[start].x) < 1;
+
+    if (sameAsBefore === true) {
+      continue;
+    }
+
+    const count = i - start;
+
+    if (count > 1) {
+      /* 겹친 개수만큼 가운데를 기준으로 좌우에 늘어놓는다 */
+      const gap = 9;
+      const left = points[start].x - (gap * (count - 1)) / 2;
+
+      for (let k = 0; k < count; k = k + 1) {
+        points[start + k].x = left + gap * k;
+      }
+    }
+    start = i;
+  }
+}
+
 function drawChart() {
   const records = currentRecords;
 
@@ -334,7 +390,14 @@ function drawChart() {
     ctx.stroke();
   }
 
-  /* --- 점의 좌표를 미리 계산해 둔다 --- */
+  /* --- 가로 위치는 날짜 간격대로 정한다 ---
+     순서대로 같은 간격을 주면 하루 뒤에 한 기록과 한 달 뒤에 한 기록이
+     같은 폭으로 그려져, 날짜에 따른 변화를 읽을 수 없다.
+     첫 기록과 마지막 기록 사이를 날짜 비율로 나눈다. */
+  const firstDay = dayNumber(records[0].date);
+  const lastDay = dayNumber(records[records.length - 1].date);
+  const spanDays = lastDay - firstDay;
+
   const points = [];
 
   records.forEach((record, index) => {
@@ -342,8 +405,11 @@ function drawChart() {
 
     if (records.length === 1) {
       x = PAD + innerW / 2;        // 점이 하나면 가운데에 찍는다
-    } else {
+    } else if (spanDays === 0) {
+      /* 모두 같은 날이면 날짜로는 나눌 수 없으므로 고르게 벌린다 */
       x = PAD + (innerW / (records.length - 1)) * index;
+    } else {
+      x = PAD + innerW * ((dayNumber(record.date) - firstDay) / spanDays);
     }
 
     const ratio = (record.rm - min) / (max - min);
@@ -351,6 +417,10 @@ function drawChart() {
 
     points.push({ x: x, y: y });
   });
+
+  /* 같은 날 기록이 여러 개면 점이 완전히 겹쳐 하나처럼 보인다.
+     겹친 것들만 조금씩 옆으로 밀어 둔다. */
+  spreadSameDay(points);
 
   /* 마우스를 올렸을 때 어느 점인지 찾기 위해 좌표를 보관해 둔다 */
   chartPoints = points;
@@ -644,15 +714,28 @@ async function saveCurrentRecord() {
     return;
   }
 
+  /* 날짜를 지우거나 앞날로 바꿔 두었을 수 있으므로 저장 직전에 확인한다 */
+  if (dateInput.value === "") {
+    inputError.textContent = "운동한 날을 골라 주세요.";
+    saveMsg.textContent = "";
+    return;
+  }
+  if (dateInput.value > todayText()) {
+    inputError.textContent = "앞으로 올 날짜는 고를 수 없어요.";
+    saveMsg.textContent = "";
+    return;
+  }
+
   /* 저장을 누른 시점의 종목과 값을 붙잡아 둔다 */
   const asked = currentEvent;
   const askedRM = currentRM;
+  const askedDate = pickedDate();
 
   saveBtn.disabled = true;
 
   const result = await createRecord({
     lift: asked,
-    date: todayText(),
+    date: askedDate,
     weight: lastWeight,
     reps: lastReps,
     rm: askedRM
@@ -666,7 +749,7 @@ async function saveCurrentRecord() {
     return;
   }
 
-  saveMsg.textContent = `저장했어요. ${todayText()} ${events[asked].name} 1RM ${askedRM}kg`;
+  saveMsg.textContent = `저장했어요. ${askedDate} ${events[asked].name} 1RM ${askedRM}kg`;
   showToast(`${events[asked].name} 1RM ${askedRM}kg 저장 완료`, "ok");
 
   /* 목록과 그래프는 새 기록을 넣어 다시 그리되, 비교 기준은 그대로 둔다.
@@ -714,6 +797,10 @@ weightInput.addEventListener("input", () => {
   inputError.textContent = "";
 });
 repsInput.addEventListener("input", () => {
+  saveMsg.textContent = "";
+  inputError.textContent = "";
+});
+dateInput.addEventListener("change", () => {
   saveMsg.textContent = "";
   inputError.textContent = "";
 });
