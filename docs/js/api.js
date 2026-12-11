@@ -80,10 +80,27 @@ async function callApi(method, path, body) {
 
   let response;
 
+  /* 무료 서버는 한동안 요청이 없으면 잠들고, 깨어나는 데 30초~1분이 걸린다.
+     3초가 지나도 답이 없으면 안내를 띄워 화면이 멈춘 것으로 오해하지 않게 한다. */
+  let waking = false;
+  const wakeTimer = setTimeout(() => {
+    waking = true;
+    showToast("서버를 깨우는 중이에요. 처음 접속은 1분 가까이 걸릴 수 있어요.", undefined, true);
+  }, 3000);
+
   try {
     response = await fetch(apiBase() + path, options);
   } catch (error) {
+    clearTimeout(wakeTimer);
+    if (waking === true) {
+      hideToast();
+    }
     return { ok: false, message: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+  }
+
+  clearTimeout(wakeTimer);
+  if (waking === true) {
+    hideToast();
   }
 
   /* 토큰이 더 이상 통하지 않으면 로그인 화면으로 보낸다.

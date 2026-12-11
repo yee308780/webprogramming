@@ -5,7 +5,8 @@
 
 let toastTimer = null;
 
-function showToast(message, kind) {
+/* stay 를 true 로 주면 hideToast() 를 부를 때까지 사라지지 않는다 */
+function showToast(message, kind, stay) {
   const toast = document.querySelector("#toast");
 
   if (toast === null) {
@@ -23,7 +24,20 @@ function showToast(message, kind) {
 
   /* 알림이 연달아 뜨면 앞의 시간을 지우고 다시 센다 */
   clearTimeout(toastTimer);
+
+  if (stay === true) {
+    return;
+  }
+
   toastTimer = setTimeout(() => {
     toast.classList.remove("show");
   }, 2400);
+}
+
+function hideToast() {
+  const toast = document.querySelector("#toast");
+
+  if (toast !== null) {
+    toast.classList.remove("show");
+  }
 }

@@ -105,6 +105,11 @@ function validateProgram(rmText, weeksText) {
     programError.textContent = "1RM 은 20kg 이상 400kg 이하로 입력해 주세요.";
     return false;
   }
+  /* 4.5 주처럼 소수를 넣으면 요약에는 4.5주, 표에는 4주까지만 나와 서로 어긋난다 */
+  if (Number.isInteger(weeks) === false) {
+    programError.textContent = "계획 기간은 정수(주 단위)로 입력해 주세요.";
+    return false;
+  }
   if (weeks < 4 || weeks > 16) {
     programError.textContent = "계획 기간은 4주 이상 16주 이하로 정해 주세요.";
     return false;
