@@ -45,15 +45,20 @@ function writeJson(file, value) {
 let users = readJson(USERS_FILE);
 let records = readJson(RECORDS_FILE);
 
+/* 파일에 남기는 데 성공하면 true, 실패하면 false 를 돌려준다.
+   실패했는데 성공이라고 답하면, 사용자는 저장된 줄 알지만
+   서버가 다시 켜질 때 그 기록이 사라진다. */
 function saveRecords() {
   try {
     writeJson(RECORDS_FILE, records);
+    return true;
   } catch (err) {
-    /* 읽기 전용 환경에서는 파일 저장이 막힐 수 있다.
-       그래도 서버가 살아 있는 동안에는 메모리의 기록으로 계속 동작한다. */
     console.log("기록 파일 저장 실패:", err.message);
+    return false;
   }
 }
+
+const SAVE_FAIL = { ok: false, message: "서버에 기록을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
 
 /* ---------------------------------------------------------
    1-1. 1RM 추정 (측정 화면과 같은 네 공식의 평균)
@@ -73,12 +78,19 @@ function estimateRM(weight, reps) {
 }
 
 /* 날짜는 "2026-12-03" 모양만 받는다.
-   값이 없으면 오늘 날짜를 쓰고, 형식이 틀리면 null 을 돌려준다. */
+   값이 없으면 오늘 날짜를 쓰고, 형식이 틀리면 null 을,
+   오늘보다 뒤의 날짜면 "future" 를 돌려준다. */
 const dateRule = /^\d{4}-\d{2}-\d{2}$/;
+
+/* 서버 시계는 세계 표준시이므로 9시간을 더해 한국 날짜를 구한다.
+   그러지 않으면 한국 0시~9시에는 하루 전 날짜가 나온다. */
+function koreaToday() {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
 
 function checkDate(value) {
   if (value === undefined || value === null || value === "") {
-    return new Date().toISOString().slice(0, 10);
+    return koreaToday();
   }
   if (typeof value !== "string" || dateRule.test(value) === false) {
     return null;
@@ -90,12 +102,9 @@ function checkDate(value) {
     return null;
   }
 
-  /* 아직 하지 않은 운동은 기록할 수 없다.
-     서버 시계는 세계 표준시이므로 9시간을 더해 한국 날짜로 비교한다.
-     그러지 않으면 한국 0시~9시에 오늘 날짜가 '앞날' 로 잡힌다. */
-  const koreaToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  if (value > koreaToday) {
-    return null;
+  /* 아직 하지 않은 운동은 기록할 수 없다. 한국 날짜로 비교한다. */
+  if (value > koreaToday()) {
+    return "future";
   }
   return value;
 }
@@ -298,6 +307,9 @@ app.post("/api/records", auth, (req, res) => {
   if (date === null) {
     return res.status(400).json({ ok: false, message: "날짜 형식이 올바르지 않습니다." });
   }
+  if (date === "future") {
+    return res.status(400).json({ ok: false, message: "아직 오지 않은 날짜는 기록할 수 없습니다." });
+  }
 
   let maxId = 0;
   records.forEach((record) => {
@@ -317,7 +329,12 @@ app.post("/api/records", auth, (req, res) => {
   };
 
   records.push(record);
-  saveRecords();
+
+  /* 파일에 남기지 못했으면 메모리에 넣은 것도 되돌린다 */
+  if (saveRecords() === false) {
+    records.pop();
+    return res.status(500).json(SAVE_FAIL);
+  }
 
   res.json({ ok: true, record: record });
 });
@@ -337,8 +354,12 @@ app.delete("/api/records/:id", auth, (req, res) => {
     return res.status(404).json({ ok: false, message: "기록을 찾지 못했습니다." });
   }
 
-  records.splice(found, 1);
-  saveRecords();
+  const removed = records.splice(found, 1)[0];
+
+  if (saveRecords() === false) {
+    records.splice(found, 0, removed);
+    return res.status(500).json(SAVE_FAIL);
+  }
 
   res.json({ ok: true });
 });
@@ -365,8 +386,13 @@ app.delete("/api/records", auth, (req, res) => {
     left.push(record);
   });
 
+  const before = records;
   records = left;
-  saveRecords();
+
+  if (saveRecords() === false) {
+    records = before;
+    return res.status(500).json(SAVE_FAIL);
+  }
 
   res.json({ ok: true });
 });
